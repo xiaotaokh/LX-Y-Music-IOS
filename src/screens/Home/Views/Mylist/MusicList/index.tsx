@@ -1,7 +1,31 @@
 import { useCallback, useRef, useState } from 'react'
 
+import { View, StyleSheet, Keyboard } from 'react-native'
+import { createStyle } from '@/utils/tools'
+import ListMusicMultiAdd, {
+  type MusicMultiAddModalType as ListAddMultiType,
+} from '@/components/MusicMultiAddModal'
+import ListMusicAdd, {
+  type MusicAddModalType as ListMusicAddType,
+} from '@/components/MusicAddModal'
 import listState from '@/store/list/state'
-import ListMenu, { type ListMenuType, type Position, type SelectInfo } from './ListMenu'
+
+import MetadataEditModal, {
+  type MetadataEditType,
+  type MetadataEditProps,
+} from '@/components/MetadataEditModal'
+import { downloadMusic } from '@/core/download'
+import { handleShowAlbumDetail, handleShowArtistDetail } from '@/components/OnlineList/listAction.ts'
+import { useSettingValue } from '@/store/setting/hook.ts'
+import { updateSetting } from '@/core/common.ts'
+import commonState from '@/store/common/state'
+import SimilarSongsModal, { type SimilarSongsModalType } from '@/components/selector/SimilarSongsModal'
+import PageTopInset from '@/components/common/PageTopInset'
+import MusicToggleModal, { type MusicToggleModalType } from './MusicToggleModal'
+import MusicPositionModal, { type MusicPositionModalType } from './MusicPositionModal'
+import ListSearchBar from './ListSearchBar'
+import ActiveList, { type ActiveListType } from './ActiveList'
+import List, { type ListType } from './List'
 import {
   handleDislikeMusic,
   handlePlay,
@@ -11,32 +35,8 @@ import {
   handleUpdateMusicPosition,
   handleClearMusicCache,
 } from './listAction'
-import List, { type ListType } from './List'
-import ListMusicAdd, {
-  type MusicAddModalType as ListMusicAddType,
-} from '@/components/MusicAddModal'
-import ListMusicMultiAdd, {
-  type MusicMultiAddModalType as ListAddMultiType,
-} from '@/components/MusicMultiAddModal'
-import { createStyle } from '@/utils/tools'
-import { View, StyleSheet, Keyboard } from 'react-native'
-import ActiveList, { type ActiveListType } from './ActiveList'
+import ListMenu, { type ListMenuType, type Position, type SelectInfo } from './ListMenu'
 import MultipleModeBar, { type SelectMode, type MultipleModeBarType } from './MultipleModeBar'
-import ListSearchBar from './ListSearchBar'
-
-import MusicPositionModal, { type MusicPositionModalType } from './MusicPositionModal'
-import MetadataEditModal, {
-  type MetadataEditType,
-  type MetadataEditProps,
-} from '@/components/MetadataEditModal'
-import { downloadMusic } from '@/core/download'
-import MusicToggleModal, { type MusicToggleModalType } from './MusicToggleModal'
-import { handleShowAlbumDetail, handleShowArtistDetail } from '@/components/OnlineList/listAction.ts'
-import { useSettingValue } from '@/store/setting/hook.ts'
-import { updateSetting } from '@/core/common.ts'
-import commonState from '@/store/common/state'
-import SimilarSongsModal, { type SimilarSongsModalType } from '@/components/selector/SimilarSongsModal'
-import PageTopInset from '@/components/common/PageTopInset'
 
 export interface MusicListProps {
   onBack?: () => void
@@ -183,6 +183,10 @@ export default ({ onBack, listId }: MusicListProps) => {
   }, [])
 
   return (
+    // 歌单内歌曲列表**不铺**底色，整页透明，与歌单二级页（SonglistDetail）保持一致。
+    // 历史：这里曾铺 c-content-background（受「设置 - 主题设置 - 底色透明度」控制），
+    // 但竖屏覆盖层会整片罩住背景图，观感不好；用户要求「我的 → 点歌单」这条链路
+    // 全部改透明，故移除。
     <View style={styles.container}>
       <View style={{ ...StyleSheet.absoluteFillObject, zIndex: 2 }} pointerEvents="box-none">
         <MultipleModeBar

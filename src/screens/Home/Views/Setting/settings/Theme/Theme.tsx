@@ -5,7 +5,6 @@ import { useI18n } from '@/lang'
 import { useSettingValue } from '@/store/setting/hook'
 import { useTheme } from '@/store/theme/hook'
 
-import SubTitle from '../../components/SubTitle'
 import { BG_IMAGES, getAllThemes, type LocalTheme } from '@/theme/themes'
 import Text from '@/components/common/Text'
 import { createStyle } from '@/utils/tools'
@@ -13,6 +12,7 @@ import { scaleSizeH } from '@/utils/pixelRatio'
 import { designRadius, designSpacing, designTypography } from '@/theme/DesignTokens'
 import { Icon } from '@/components/common/Icon'
 import ImageBackground from '@/components/common/ImageBackground'
+import SettingsCard from '../Basic/components/SettingsCard'
 
 const useActive = (id: string) => {
   const activeThemeId = useSettingValue('theme.id')
@@ -97,16 +97,22 @@ const MoreBtn = ({
 
   return showAll ? null : (
     <TouchableOpacity
-      style={{ ...styles.moreBtn, backgroundColor: theme['c-primary-background-active'] }}
+      style={[
+        styles.moreBtn,
+        {
+          backgroundColor: theme['c-primary-background-active'],
+          borderColor: theme['c-border-background'],
+        },
+      ]}
       activeOpacity={0.5}
       onPress={() => {
         setShowAll(!showAll)
       }}
     >
-      <Text size={designTypography.caption} color={theme['c-primary-font']} numberOfLines={1}>
+      <Text size={14} color={theme['c-primary-font']} numberOfLines={1}>
         {t('setting_basic_theme_more_btn_show')}
       </Text>
-      <Icon name="chevron-right" size={12} color={theme['c-primary-font']} />
+      <Icon name="chevron-right" size={13} color={theme['c-primary-font']} />
     </TouchableOpacity>
   )
 }
@@ -132,37 +138,42 @@ export default memo(() => {
   }, [])
 
   return (
-    <SubTitle title={t('setting_basic_theme')}>
-      <View style={styles.list}>
-        {themeInfo.themes.map(({ id, config }) => {
-          return (
-            <ThemeItem
-              key={id}
-              color={config.themeColors['c-theme']}
-              image={config.extInfo['bg-image'] ? BG_IMAGES[config.extInfo['bg-image']] : undefined}
-              showAll={showAll}
-              id={id}
-              name={t(`theme_${id}`)}
-              setTheme={setThemeId}
-            />
-          )
-        })}
-        {themeInfo.userThemes.map(({ id, name, config }) => {
-          return (
-            <ThemeItem
-              key={id}
-              color={config.themeColors['c-theme']}
-              // image={undefined}
-              showAll={showAll}
-              id={id}
-              name={name}
-              setTheme={setThemeId}
-            />
-          )
-        })}
+    <SettingsCard title={t('setting_basic_theme')}>
+      {/* 左右分栏：左侧色板可换行铺满剩余宽度，右侧「更多主题」胶囊贴右边并垂直居中。
+          用 flexDirection: 'row' + alignItems: 'center' 实现纵向居中，
+          色板容器 flex: 1 吃掉剩余宽度，按钮因 flexShrink: 0 永不被压扁。 */}
+      <View style={styles.body}>
+        <View style={styles.list}>
+          {themeInfo.themes.map(({ id, config }) => {
+            return (
+              <ThemeItem
+                key={id}
+                color={config.themeColors['c-theme']}
+                image={config.extInfo['bg-image'] ? BG_IMAGES[config.extInfo['bg-image']] : undefined}
+                showAll={showAll}
+                id={id}
+                name={t(`theme_${id}`)}
+                setTheme={setThemeId}
+              />
+            )
+          })}
+          {themeInfo.userThemes.map(({ id, name, config }) => {
+            return (
+              <ThemeItem
+                key={id}
+                color={config.themeColors['c-theme']}
+                // image={undefined}
+                showAll={showAll}
+                id={id}
+                name={name}
+                setTheme={setThemeId}
+              />
+            )
+          })}
+        </View>
         <MoreBtn showAll={showAll} setShowAll={setShowAll} />
       </View>
-    </SubTitle>
+    </SettingsCard>
   )
 })
 
@@ -170,11 +181,18 @@ const ITEM_HEIGHT = 64
 const COLOR_ITEM_HEIGHT = 38
 const IMAGE_HEIGHT = 30
 const styles = createStyle({
+  body: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingTop: designSpacing.md,
+    paddingBottom: designSpacing.md,
+  },
   list: {
+    flex: 1,
     flexDirection: 'row',
     flexWrap: 'wrap',
+    alignItems: 'center',
     gap: designSpacing.sm,
-    marginTop: designSpacing.xs,
   },
   item: {
     // marginRight: 15,
@@ -200,11 +218,16 @@ const styles = createStyle({
   },
   moreBtn: {
     height: 32,
+    // 贴右：靠 body 的 row + 自身 flexShrink:0 保证不被色板挤压，
+    // marginLeft 给出与最后一列色板的最小呼吸间距
+    flexShrink: 0,
     marginLeft: designSpacing.xs,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: designSpacing.sm,
+    justifyContent: 'center',
+    paddingHorizontal: designSpacing.md,
     gap: 6,
     borderRadius: designRadius.pill,
+    borderWidth: 1,
   },
 })

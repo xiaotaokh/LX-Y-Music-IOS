@@ -1,13 +1,9 @@
-import { memo, useRef, useState, useEffect } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { View, Clipboard, Text as RNText } from 'react-native'
 import { getLogs, clearLogs } from '@/utils/log'
 
-import SubTitle from '../../components/SubTitle'
-import Button from '../../components/Button'
-import InputItem from '../../components/InputItem'
 import { createStyle, toast } from '@/utils/tools'
 import LogConfirmAlert, { type LogConfirmAlertType } from '@/components/common/LogConfirmAlert'
-import CheckBoxItem from '../../components/CheckBoxItem'
 import { useI18n } from '@/lang'
 import Text from '@/components/common/Text'
 import { useTheme } from '@/store/theme/hook'
@@ -15,9 +11,18 @@ import settingState from '@/store/setting/state'
 import { updateSetting } from '@/core/common'
 import { searchLog } from '@/utils/searchLog'
 import { playerLog } from '@/utils/playerLog'
+import Button from '../../components/Button'
+import SettingsCard from '../Basic/components/SettingsCard'
+import SwitchRow from '../Basic/components/SwitchRow'
+import InputRow from '../Basic/components/InputRow'
 
 const DEFAULT_MAX_LOG_LINES = 2000
 
+// 日志设置：与「基本设置 / 主题设置 / 下载设置」同一套卡片语言 ——
+// SettingsCard 白卡 + SwitchRow 开关行（子开关随总开关禁用）+ InputRow 阈值行，
+// 原先的 SubTitle + CheckBoxItem 裸行 + InputItem 独立卡片已统一进卡内。
+// 「查看日志」按钮挪到卡头右侧（与自定义源卡的「管理」同一位置），
+// 日志弹层 LogConfirmAlert 的逻辑与文案完全未动。
 export default memo(() => {
   const t = useI18n()
   const theme = useTheme()
@@ -84,23 +89,15 @@ export default memo(() => {
     alertRef.current?.setVisible(true)
   }
 
-  const handleMaxLogLinesChange = (text: string, callback: (value: string) => void) => {
-    if (text === '' || text === undefined) {
-      setMaxLogLines(DEFAULT_MAX_LOG_LINES)
-      updateSetting({ 'common.logMaxLines': DEFAULT_MAX_LOG_LINES })
-      callback(String(DEFAULT_MAX_LOG_LINES))
-      return
-    }
+  // 交给 InputRow 的提交口：返回规范化后应显示的最终值（非法/空 → 回到默认阈值）。
+  // 逻辑与原 handleMaxLogLinesChange 一致，只是不再需要手动回写输入框。
+  const commitMaxLogLines = (text: string): string => {
     const num = parseInt(text, 10)
-    if (!isNaN(num) && num > 0) {
-      setMaxLogLines(num)
-      updateSetting({ 'common.logMaxLines': num })
-      callback(String(num))
-    } else {
-      setMaxLogLines(DEFAULT_MAX_LOG_LINES)
-      updateSetting({ 'common.logMaxLines': DEFAULT_MAX_LOG_LINES })
-      callback(String(DEFAULT_MAX_LOG_LINES))
-    }
+    const valid = text !== '' && !isNaN(num) && num > 0
+    const next = valid ? num : DEFAULT_MAX_LOG_LINES
+    setMaxLogLines(next)
+    updateSetting({ 'common.logMaxLines': next })
+    return String(next)
   }
 
   const handleCleanLog = () => {
@@ -154,56 +151,57 @@ export default memo(() => {
 
   return (
     <>
-      <SubTitle title={t('setting_other_log')}>
-        <View style={styles.checkBox}>
-          <CheckBoxItem
-            check={isEnableLog}
-            label={t('setting_other_log_enable_all')}
-            onChange={handleSetEnableLog}
-          />
-          <CheckBoxItem
-            check={isEnableSyncErrorLog}
-            label={t('setting_other_log_sync_log')}
-            onChange={handleSetEnableSyncErrorLog}
-            disabled={!isEnableLog}
-          />
-          <CheckBoxItem
-            check={isEnableUserApiLog}
-            label={t('setting_other_log_user_api_log')}
-            onChange={handleSetEnableUserApiLog}
-            disabled={!isEnableLog}
-          />
-          <CheckBoxItem
-            check={isEnableWebDAVLog}
-            label={t('setting_other_log_webdav_log')}
-            onChange={handleSetEnableWebDAVLog}
-            disabled={!isEnableLog}
-          />
-          <CheckBoxItem
-            check={isEnableSearchLog}
-            label={t('setting_other_log_search_log')}
-            onChange={handleSetEnableSearchLog}
-            disabled={!isEnableLog}
-          />
-          <CheckBoxItem
-            check={isEnablePlayerLog}
-            label={t('setting_other_log_player_log')}
-            onChange={handleSetEnablePlayerLog}
-            disabled={!isEnableLog}
-          />
-        </View>
-        <View>
-          <InputItem
-            label={t('setting_other_log_max_lines')}
-            value={String(maxLogLines)}
-            onChanged={handleMaxLogLinesChange}
-            keyboardType="number-pad"
-          />
-        </View>
-        <View style={styles.btn}>
-          <Button onPress={openLogModal}>{t('setting_other_log_btn_show')}</Button>
-        </View>
-      </SubTitle>
+      <SettingsCard
+        title={t('setting_other_log')}
+        right={(
+          <Button variant="outline" compact onPress={openLogModal}>
+            {t('setting_other_log_btn_show')}
+          </Button>
+        )}
+      >
+        <SwitchRow
+          label={t('setting_other_log_enable_all')}
+          value={isEnableLog}
+          onChange={handleSetEnableLog}
+        />
+        <SwitchRow
+          label={t('setting_other_log_sync_log')}
+          value={isEnableSyncErrorLog}
+          onChange={handleSetEnableSyncErrorLog}
+          disabled={!isEnableLog}
+        />
+        <SwitchRow
+          label={t('setting_other_log_user_api_log')}
+          value={isEnableUserApiLog}
+          onChange={handleSetEnableUserApiLog}
+          disabled={!isEnableLog}
+        />
+        <SwitchRow
+          label={t('setting_other_log_webdav_log')}
+          value={isEnableWebDAVLog}
+          onChange={handleSetEnableWebDAVLog}
+          disabled={!isEnableLog}
+        />
+        <SwitchRow
+          label={t('setting_other_log_search_log')}
+          value={isEnableSearchLog}
+          onChange={handleSetEnableSearchLog}
+          disabled={!isEnableLog}
+        />
+        <SwitchRow
+          label={t('setting_other_log_player_log')}
+          value={isEnablePlayerLog}
+          onChange={handleSetEnablePlayerLog}
+          disabled={!isEnableLog}
+        />
+        <InputRow
+          label={t('setting_other_log_max_lines')}
+          value={String(maxLogLines)}
+          onCommit={commitMaxLogLines}
+          keyboardType="number-pad"
+          isLast
+        />
+      </SettingsCard>
       <LogConfirmAlert
         ref={alertRef}
         cancelText={t('setting_other_log_btn_hide')}
@@ -235,12 +233,6 @@ export default memo(() => {
 })
 
 const styles = createStyle({
-  checkBox: {
-    paddingBottom: 15,
-  },
-  btn: {
-    flexDirection: 'row',
-  },
   renameContent: {
     flexGrow: 1,
     flexShrink: 1,

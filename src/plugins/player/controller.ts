@@ -40,6 +40,10 @@ export const initUnifiedPlayerController = () => {
   let prevTimeoutId: string | null = null
   let loadingTimeout: number | null = null
   let delayNextTimeout: number | null = null
+  // 「进行中」类状态文案（加载/缓冲）。冷启动时 TrackPlayer 恢复上次会话会先报
+  // buffering/loading、随后落到 paused；暂停时必须清掉这两类文案，否则播放条会
+  // 永远显示「缓冲中...」，直到用户点播放（用户反馈的冷启动卡缓冲中 bug）。
+  let transientStatusText: string | null = null
 
 
   const clearLoadingTimeout = () => {
@@ -151,16 +155,19 @@ export const initUnifiedPlayerController = () => {
           case 'loading':
             if (!global.lx.isPlayedStop && playerState.musicInfo.id) startLoadingTimeout()
             global.app_event.playerLoadstart()
-            setStatusText(global.i18n.t('player__loading'))
+            transientStatusText = global.i18n.t('player__loading')
+            setStatusText(transientStatusText)
             break
           case 'buffering':
             if (!global.lx.isPlayedStop && playerState.musicInfo.id) startLoadingTimeout()
             global.app_event.pause()
             global.app_event.playerWaiting()
-            setStatusText(global.i18n.t('player__buffering'))
+            transientStatusText = global.i18n.t('player__buffering')
+            setStatusText(transientStatusText)
             break
           case 'playing':
             clearLoadingTimeout()
+            transientStatusText = null
             setStatusText('')
             if (event.driver == 'nativeFlac') {
               global.lx.playerTrackId = getNativeFlacTrackId()
@@ -185,6 +192,10 @@ export const initUnifiedPlayerController = () => {
           case 'stopped':
           case 'idle':
             clearLoadingTimeout()
+            // 暂停/停止后清掉「加载中/缓冲中」文案（冷启动恢复会话的 buffering
+            // 紧接着就是 paused，不清就会一直挂着「缓冲中...」）。
+            if (transientStatusText != null && playerState.statusText === transientStatusText) setStatusText('')
+            transientStatusText = null
             if (event.driver == 'nativeFlac' && event.state != 'paused') global.lx.playerTrackId = ''
             global.app_event.playerPause()
             if (event.driver == 'nativeFlac') void getPositionStamped().then(async(stamped) => pauseNowPlaying({ elapsedTime: stamped.position, ...elapsedSnapshotFields(stamped) }).catch((error) => { reportNowPlayingBridgeFailure('pauseNowPlaying(nativeFlac)', error) }))

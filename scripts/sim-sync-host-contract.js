@@ -235,7 +235,10 @@ expectCaught('C4 输入框又被自动大写', 'autocapitalize', (v) => ({
   settings: v.settings.replace('        autoCapitalize="none"\n', ''),
 }))
 expectCaught('C5 启用同步又被置灰', 'toggle-gate', (v) => ({
-  settings: v.settings.replace('        <CheckBoxItem\n          check={isEnableSync}', '        <CheckBoxItem\n          disabled={!host}\n          check={isEnableSync}'),
+  // 2026-12-10：数据同步页改成卡片布局后，「启用同步」由 CheckBoxItem 换成 SwitchRow
+  // （同一份 handleSetEnableSync 逻辑未动）。注入锚点跟着换，断言本身不变：
+  // 只要有人再用 disabled={!host} 置灰这个开关，就必须被拦下。
+  settings: v.settings.replace('          <SwitchRow\n            label={t(\'setting_sync_enable\')}', '          <SwitchRow\n            disabled={!host}\n            label={t(\'setting_sync_enable\')}'),
 }))
 expectCaught('C6 hello() 又把失败吞成 false', 'hello-swallow', (v) => ({
   auth: v.auth.replace('  if (text == SYNC_CODE.helloMsg) return', '  if (text == SYNC_CODE.helloMsg) return\n  return false'),

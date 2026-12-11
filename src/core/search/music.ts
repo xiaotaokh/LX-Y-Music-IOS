@@ -8,6 +8,18 @@ import { getBatchMusicQualityInfo as txGetBatchMusicQualityInfo } from '@/utils/
 
 const log = searchLog
 
+// 过期判断只看搜索词，不看页码：key 格式为 `page__text`。此前用完整 key 比较，
+// 下拉刷新（page 1）与加载更多（page 2+）并发时，后发起的一方会改写 listInfo.key，
+// 先返回的一方被误判为“过期”并返回空数组 —— 刷新路径随后 setList([]) 清空列表、
+// 因 maxPage<=1 显示「到底啦」。词变了才算过期，页不同不算。
+const isStaleKey = (key: string, currentKey: string) => {
+  const textOf = (k: string) => {
+    const idx = k.indexOf('__')
+    return idx == -1 ? k : k.slice(idx + 2)
+  }
+  return textOf(key) != textOf(currentKey)
+}
+
 export const setSource: (typeof searchMusicActions)['setSource'] = (source) => {
   searchMusicActions.setSource(source)
 }
@@ -158,7 +170,7 @@ export const search = async(
         log.info('  - 结果 ' + (i + 1) + ': 源=' + r.source + ', 数量=' + r.list.length + ', 总页数=' + r.allPage)
       })
 
-      if (key != listInfo.key) {
+      if (isStaleKey(key, listInfo.key)) {
         log.info('[Search Music] key不匹配，返回空数组')
         return []
       }
@@ -200,7 +212,7 @@ export const search = async(
           log.info('  - 总页数: ' + data.allPage)
           log.info('  - 总数: ' + data.total)
 
-          if (key != listInfo.key) {
+          if (isStaleKey(key, listInfo.key)) {
             log.info('[Search Music] key不匹配，返回空数组')
             return []
           }

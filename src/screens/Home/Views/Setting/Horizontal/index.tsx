@@ -22,7 +22,8 @@ const styles = createStyle({
     backgroundColor: 'transparent',
   },
   main: {
-    padding: designSpacing.md,
+    // 与竖屏设置页/全局页面内边距统一为 24
+    padding: designSpacing.lg,
     flex: 0,
     backgroundColor: 'transparent',
   },

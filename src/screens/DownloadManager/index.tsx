@@ -11,6 +11,7 @@ import { removeTask } from '@/core/download'
 import { COMPONENT_IDS } from '@/config/constant'
 import LandscapeCentered from '@/components/layout/LandscapeCentered'
 import { useHorizontalMode } from '@/utils/hooks'
+import { useSafeAreaBottom } from '@/store/common/hook'
 
 // 模块级稳定引用：FlatList 的 keyExtractor 每次渲染新建会让 VirtualizedList 认为
 // props 变了，多做一轮 props 比对。（renderItem 已是稳定 useCallback。）
@@ -22,6 +23,7 @@ export default memo(({ componentId }: { componentId: string }) => {
   }, [componentId])
 
   const tasks = useDownloadTasks()
+  const safeAreaBottom = useSafeAreaBottom()
 
   // 列数响应式（对齐 OnlineList）：iPad 横屏/分屏时双列，避免下载卡片在超宽屏
   // 上被拉成一行很长、左右大片留白；竖屏保持单列零回归。
@@ -54,7 +56,7 @@ export default memo(({ componentId }: { componentId: string }) => {
           <FlatList
             key={`cols-${numColumns}`}
             data={tasks}
-            contentContainerStyle={{ paddingBottom: 80 }}
+            contentContainerStyle={{ paddingBottom: 32 + safeAreaBottom }}
             numColumns={numColumns}
             renderItem={renderItem}
             keyExtractor={keyExtractor}

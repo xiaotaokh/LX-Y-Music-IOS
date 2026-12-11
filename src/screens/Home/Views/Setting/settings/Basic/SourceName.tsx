@@ -1,73 +1,34 @@
 import { memo, useMemo } from 'react'
 
-import { StyleSheet, View } from 'react-native'
-
-import SubTitle from '../../components/SubTitle'
-import CheckBox from '@/components/common/CheckBox'
+import SettingsCard from './components/SettingsCard'
+import CheckRow from './components/CheckRow'
 import { useSettingValue } from '@/store/setting/hook'
 import { useI18n } from '@/lang'
 import { updateSetting } from '@/core/common'
 
 type SourceNameType = LX.AppSetting['common.sourceNameType']
 
-const setSourceNameType = (type: SourceNameType) => {
-  updateSetting({ 'common.sourceNameType': type })
-}
-
-const useActive = (type: SourceNameType) => {
-  const sourceNameType = useSettingValue('common.sourceNameType')
-  const isActive = useMemo(() => sourceNameType == type, [sourceNameType, type])
-  return isActive
-}
-
-const Item = ({ id, name }: { id: SourceNameType, name: string }) => {
-  const isActive = useActive(id)
-  // const [toggleCheckBox, setToggleCheckBox] = useState(false)
-  return (
-    <CheckBox
-      marginBottom={3}
-      check={isActive}
-      label={name}
-      // 原名 / 别名 两个并排短选项：标签保持单行（空间紧张时宁可整行换行，也不要把
-      // 「原名」折成两行——用户反馈「文字横着排列更好看」）
-      labelNumberOfLines={1}
-      onChange={() => {
-        setSourceNameType(id)
-      }}
-      need
-    />
-  )
-}
-
+// 歌曲来源名称：独立卡片，两个选项各占一行（右侧勾选框，单选）。
 export default memo(() => {
   const t = useI18n()
-  const list = useMemo(() => {
-    return [
-      {
-        id: 'real',
-        name: t('setting_basic_sourcename_real'),
-      },
-      {
-        id: 'alias',
-        name: t('setting_basic_sourcename_alias'),
-      },
-    ] as const
-  }, [t])
+  const sourceNameType = useSettingValue('common.sourceNameType')
+
+  const options = useMemo<Array<{ id: SourceNameType, label: string }>>(() => [
+    { id: 'real', label: t('setting_basic_sourcename_real') },
+    { id: 'alias', label: t('setting_basic_sourcename_alias') },
+  ], [t])
 
   return (
-    <SubTitle title={t('setting_basic_sourcename')}>
-      <View style={styles.list}>
-        {list.map(({ id, name }) => (
-          <Item name={name} id={id} key={id} />
-        ))}
-      </View>
-    </SubTitle>
+    <SettingsCard title={t('setting_basic_sourcename')}>
+      {options.map((option, index) => (
+        <CheckRow
+          key={option.id}
+          label={option.label}
+          checked={sourceNameType == option.id}
+          onPress={() => { updateSetting({ 'common.sourceNameType': option.id }) }}
+          isLast={index === options.length - 1}
+        />
+      ))}
+    </SettingsCard>
   )
-})
-
-const styles = StyleSheet.create({
-  list: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
 })

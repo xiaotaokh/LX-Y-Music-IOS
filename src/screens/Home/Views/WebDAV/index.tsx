@@ -37,6 +37,8 @@ import {
 import { designRadius, designSpacing, designTypography } from '@/theme/DesignTokens'
 import { useBottomOverlayInset } from '@/store/common/hook'
 import PageTopInset from '@/components/common/PageTopInset'
+import SwipeBackArea from '@/components/common/SwipeBackArea'
+import BackPill from '@/components/common/BackPill'
 import WebDAVListMenu, { type WebDAVListMenuType, type SelectInfo as WebDAVSelectInfo } from './WebDAVListMenu'
 import WebDAVDownloadPath from './components/WebDAVDownloadPath'
 import MetadataEditModal from '@/components/MetadataEditModal'
@@ -51,7 +53,7 @@ import { useSettingValue } from '@/store/setting/hook'
 import { testConnection, resetClient } from '@/utils/webdav'
 import { existsFile } from '@/utils/fs'
 import InputItem from '@/screens/Home/Views/Setting/components/InputItem'
-import { updateSetting } from '@/core/common'
+import { setNavActiveId, updateSetting } from '@/core/common'
 
 type ActiveTab = 'config' | 'list' | 'folders'
 const ITEM_HEIGHT = scaleSizeH(LIST_ITEM_HEIGHT)
@@ -115,6 +117,7 @@ const SongItem = memo(
     index,
     isPlaying,
     rowWidth = '100%',
+    isMultiColumn = false,
     onPress,
     onShowMenu,
   }: {
@@ -123,6 +126,8 @@ const SongItem = memo(
     isPlaying: boolean
     /** 横屏多列时每列宽度（如 '50%'），竖屏为 '100%' */
     rowWidth?: `${number}%`
+    /** 是否横屏多列：决定卡片的左右缩进，使所有列的外缘都与页头 24pt 对齐线一致 */
+    isMultiColumn?: boolean
     onPress: (musicInfo: LX.WebDAV.MusicInfo) => void
     onShowMenu: (
       item: LX.WebDAV.MusicInfo,
@@ -138,6 +143,13 @@ const SongItem = memo(
     const timeText = formatBriefTime(item.meta.lastModifiedTime)
     const detailText = [sizeText, timeText].filter(Boolean).join(' · ')
 
+    // 卡片缩进：单列左右各 24；双列时外缘（屏幕左右）各 24、两列之间留 16 间隙
+    const cellPadding = isMultiColumn
+      ? (index % 2 === 0
+          ? { paddingLeft: designSpacing.lg, paddingRight: designSpacing.xs }
+          : { paddingLeft: designSpacing.xs, paddingRight: designSpacing.lg })
+      : { paddingLeft: designSpacing.lg, paddingRight: designSpacing.lg }
+
     const handleShowMenu = () => {
       if (moreButtonRef.current?.measure) {
         moreButtonRef.current.measure((fx, fy, width, height, px, py) => {
@@ -152,10 +164,10 @@ const SongItem = memo(
     }
 
     return (
+      <View style={{ width: rowWidth, ...cellPadding }}>
       <View
         style={{
           ...styles.songItem,
-          width: rowWidth,
           backgroundColor: isPlaying
             ? theme['c-primary-background-hover']
             : theme['c-content-background'],
@@ -169,7 +181,7 @@ const SongItem = memo(
             {item.meta.picUrl ? (
               <Image url={item.meta.picUrl} style={styles.albumArt} cache={false} />
             ) : (
-              <View style={styles.albumArtPlaceholder} />
+              <View style={[styles.albumArtPlaceholder, { backgroundColor: theme['c-primary-light-900-alpha-200'] }]} />
             )}
           </View>
           <View style={styles.itemInfo}>
@@ -205,6 +217,7 @@ const SongItem = memo(
         <TouchableOpacity onPress={handleShowMenu} ref={moreButtonRef} style={styles.moreButton}>
           <Icon name="dots-vertical" style={{ color: theme['c-350'] }} size={17} />
         </TouchableOpacity>
+      </View>
       </View>
     )
   },
@@ -731,11 +744,12 @@ export default memo(() => {
         index={index}
         isPlaying={playMusicInfo.musicInfo?.id === item.id}
         rowWidth={rowInfo.rowWidth}
+        isMultiColumn={numColumns > 1}
         onPress={handlePlay}
         onShowMenu={showMenu}
       />
     ),
-    [handlePlay, showMenu, playMusicInfo.musicInfo?.id, rowInfo.rowWidth],
+    [handlePlay, showMenu, playMusicInfo.musicInfo?.id, rowInfo.rowWidth, numColumns],
   )
 
   const headerText = useMemo(() => {
@@ -769,9 +783,19 @@ export default memo(() => {
     Keyboard.dismiss()
   }, [searchText])
 
+  // 左缘侧滑返回推荐页
+  const handleBackToDiscovery = useCallback(() => {
+    setNavActiveId('nav_discovery')
+  }, [])
+
   const renderTabsHeader = () => (
     <>
       <PageTopInset />
+      <View style={styles.titleRow}>
+        <Text style={styles.pageTitle} size={26} color={theme['c-font']}>WebDAV</Text>
+        <View style={styles.flexSpacer} />
+        <BackPill onPress={handleBackToDiscovery} />
+      </View>
       <View style={{ ...styles.tabs, borderBottomColor: theme['c-border-background'] }}>
         <TabButton label="列表" tab="list" activeTab={activeTab} onPress={() => { setActiveTab('list') }} />
         <TabButton label="目录" tab="folders" activeTab={activeTab} onPress={() => { setActiveTab('folders') }} />
@@ -788,9 +812,12 @@ export default memo(() => {
       // 与 SettingDetail 同一处理，不引入新依赖。
       automaticallyAdjustKeyboardInsets
       style={styles.scroll}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={{ paddingBottom: bottomInset }}
     >
       {renderTabsHeader()}
+      {/* 页头（标题 / 标签页）自带 24 内边距，与「列表」页一致；左右留白只作用于正文。
+          滚动容器外层若再统一加 24，页头会被二次内缩，切页时呈现「页面缩放」的观感。 */}
+      <View style={styles.content}>
       {/* 连接配置就地可改：与「设置 → 数据同步 → WebDAV 同步」共用同一批设置键
           （sync.webdav.*），不再像旧版那样只给一句「请在设置中配置」把人赶去别的页面。
           注：输入项本身已是卡片（InputItem 自带边框/底色），这里不再套一层 panel，避免双层边框。 */}
@@ -847,6 +874,7 @@ export default memo(() => {
           到「目录」页浏览服务器目录并选择；不选则扫描整个根目录。
         </Text>
       </View>
+      </View>
     </ScrollView>
   )
 
@@ -854,9 +882,11 @@ export default memo(() => {
     <ScrollView
       keyboardShouldPersistTaps="handled"
       style={styles.scroll}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={{ paddingBottom: bottomInset }}
     >
       {renderTabsHeader()}
+      {/* 左右留白放在正文层，「目录」页头与「列表」页对齐，避免切页时页头二次内缩 */}
+      <View style={styles.content}>
       {/* 服务器目录：浏览并选择「扫描范围」。旧版把这块藏在「配置」页里，
           与这里「已扫描歌曲的目录」分属两页、两个名字，是用户说的「割裂」来源之一。 */}
       <View style={{ ...styles.panel, borderColor: theme['c-border-background'] }}>
@@ -950,9 +980,10 @@ export default memo(() => {
           ))
         ) : (
           <View style={styles.empty}>
-            <Text color={theme['c-font-label']}>还没有扫描到包含音乐的文件夹</Text>
+            <Text color={theme['c-font-label']} style={styles.emptyText}>还没有扫描到包含音乐的文件夹</Text>
           </View>
         )}
+      </View>
       </View>
     </ScrollView>
   )
@@ -967,6 +998,25 @@ export default memo(() => {
           <>
             {renderTabsHeader()}
             <View style={{ ...styles.listHeader, borderBottomColor: theme['c-border-background'] }}>
+              {/* 第一行（操作行）：只有「扫描」「扫描并下载」两个按钮，靠右，与页头 24pt 网格对齐 */}
+              <View style={styles.listHeaderActions}>
+              <Button
+                style={{ ...styles.scanButton, backgroundColor: theme['c-button-background'] }}
+                disabled={loading || !!batchLoadingText}
+                onPress={handleScan}
+              >
+                <Text color={theme['c-button-font']}>扫描</Text>
+              </Button>
+              <Button
+                style={{ ...styles.scanButton, backgroundColor: theme['c-primary-background-hover'], marginLeft: 8 }}
+                disabled={loading || !!batchLoadingText}
+                onPress={handleBatchDownload}
+              >
+                <Text color={theme['c-primary-font']}>扫描并下载</Text>
+              </Button>
+              </View>
+              {/* 第二行（信息行）：已选择/状态文字（或搜索输入框）+ 搜索/关闭图标 */}
+              <View style={styles.listHeaderMain}>
               <View style={styles.listHeaderText}>
           {searchVisible ? (
             <TextInput
@@ -1011,20 +1061,7 @@ export default memo(() => {
                   <Icon name="close" size={13} color={theme['c-font-label']} />
                 </TouchableOpacity>
               ) : null}
-              <Button
-                style={{ ...styles.scanButton, backgroundColor: theme['c-button-background'] }}
-                disabled={loading || !!batchLoadingText}
-                onPress={handleScan}
-              >
-                <Text color={theme['c-button-font']}>扫描</Text>
-              </Button>
-              <Button
-                style={{ ...styles.scanButton, backgroundColor: theme['c-primary-background-hover'], marginLeft: 8 }}
-                disabled={loading || !!batchLoadingText}
-                onPress={handleBatchDownload}
-              >
-                <Text color={theme['c-primary-font']}>扫描并下载</Text>
-              </Button>
+              </View>
             </View>
           </>
         }
@@ -1052,7 +1089,7 @@ export default memo(() => {
         }}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text color={theme['c-font-label']}>
+            <Text color={theme['c-font-label']} style={styles.emptyText}>
               {!hasConfig
                 ? '未配置 WebDAV：请到「配置」页填写服务器地址与用户名'
                 : searchText.trim()
@@ -1064,6 +1101,7 @@ export default memo(() => {
         refreshControl={
           <RefreshControl
             colors={[theme['c-primary']]}
+            tintColor={theme['c-primary']}
             refreshing={loading}
             onRefresh={handleRefresh}
           />
@@ -1075,6 +1113,7 @@ export default memo(() => {
   return (
     <View style={styles.container}>
       {activeTab === 'config' ? renderConfig() : activeTab === 'folders' ? renderFolders() : renderList()}
+      <SwipeBackArea onBack={handleBackToDiscovery} />
       <WebDAVListMenu
         ref={webDAVListMenuRef}
         onPlay={(info) => { handlePlay(info.musicInfo) }}
@@ -1091,13 +1130,25 @@ export default memo(() => {
 })
 
 const styles = createStyle({
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: designSpacing.lg,
+    marginBottom: designSpacing.sm,
+  },
+  pageTitle: {
+    fontWeight: '700',
+  },
+  flexSpacer: {
+    flex: 1,
+  },
   container: {
     flex: 1,
   },
   tabs: {
     flexDirection: 'row',
     height: 44,
-    paddingHorizontal: designSpacing.md,
+    paddingHorizontal: designSpacing.lg,
     alignItems: 'center',
     gap: designSpacing.xs,
   },
@@ -1115,13 +1166,17 @@ const styles = createStyle({
   scroll: {
     flex: 1,
   },
+  // 「目录」「配置」两页的正文层：只给正文加左右留白，页头（标题/标签）保持与「列表」页
+  // 同一条 24pt 对齐线；若把这里套在滚动容器外层，页头会被二次内缩（切页时「页面缩放」观感）。
   content: {
-    padding: 12,
+    paddingHorizontal: designSpacing.lg,
+    paddingTop: designSpacing.xs,
+    paddingBottom: designSpacing.lg,
   },
   panel: {
     borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 4,
-    padding: 10,
+    borderRadius: designRadius.sm,
+    padding: designSpacing.md,
     marginBottom: 10,
   },
   label: {
@@ -1148,11 +1203,11 @@ const styles = createStyle({
     marginTop: 12,
   },
   button: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 4,
-    marginRight: 10,
-    marginBottom: 8,
+    paddingHorizontal: designSpacing.sm,
+    paddingVertical: designSpacing.xs,
+    borderRadius: designRadius.sm,
+    marginRight: designSpacing.sm,
+    marginBottom: designSpacing.xs,
   },
   folderItem: {
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -1166,11 +1221,22 @@ const styles = createStyle({
     flex: 1,
   },
   listHeader: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    // 与页头标题 / 标签 / 返回按钮同一条 24pt 对齐线（其他页面统一基准）
+    paddingHorizontal: designSpacing.lg,
+    paddingVertical: 8,
+  },
+  // 第一行：操作行（搜索 / 关闭 / 扫描类按钮），靠右
+  listHeaderActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    justifyContent: 'flex-end',
+    marginBottom: 8,
+  },
+  // 第二行：信息行（已选择 / 状态文字，或搜索输入框）
+  listHeaderMain: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   listHeaderText: {
     flex: 1,
@@ -1178,7 +1244,7 @@ const styles = createStyle({
   },
   searchInput: {
     borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 4,
+    borderRadius: designRadius.sm,
     height: 34,
     paddingHorizontal: 8,
     paddingVertical: 0,
@@ -1191,9 +1257,9 @@ const styles = createStyle({
     justifyContent: 'center',
   },
   scanButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 4,
+    paddingHorizontal: designSpacing.sm,
+    paddingVertical: designSpacing.xs,
+    borderRadius: designRadius.sm,
   },
   songItem: {
     height: ITEM_HEIGHT,
@@ -1224,7 +1290,6 @@ const styles = createStyle({
     width: 54,
     height: 54,
     borderRadius: designRadius.md,
-    backgroundColor: 'rgba(0,0,0,0.08)',
   },
   albumArt: {
     width: 54,
@@ -1258,5 +1323,10 @@ const styles = createStyle({
     height: 120,
     alignItems: 'center',
     justifyContent: 'center',
+    // 空状态文案居中展示并保留左右边距，长文案换行时不贴屏幕边缘
+    paddingHorizontal: designSpacing.lg,
+  },
+  emptyText: {
+    textAlign: 'center',
   },
 })

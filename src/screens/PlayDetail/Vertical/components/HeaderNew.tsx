@@ -1,6 +1,7 @@
 import { memo, useRef, useEffect } from 'react'
 import { View, StyleSheet, Animated, TouchableOpacity } from 'react-native'
 import { Icon } from '@/components/common/Icon'
+import BackPill from '@/components/common/BackPill'
 import TimeoutExitEditModal, { type TimeoutExitEditModalType, useTimeInfo } from '@/components/common/TimeoutExitEditModal'
 import { pop } from '@/navigation'
 import { useTheme } from '@/store/theme/hook'
@@ -105,9 +106,7 @@ const HeaderNew = memo(({ pageIndex }: { pageIndex?: number }) => {
       <StatusBar />
       <View style={[styles.containerNew, { paddingHorizontal: containerPadding }]}>
         <View style={[styles.leftArea, { width: sideAreaWidth }]}>
-          <TouchableOpacity style={styles.backBtn} onPress={back} hitSlop={BACK_BTN_HIT_SLOP}>
-            <Icon name="chevron-left" color={iconColor} size={24} />
-          </TouchableOpacity>
+          <BackPill onPress={back} />
         </View>
         <View style={styles.centerArea}>
           <View style={[styles.pageIndicator, { gap: dotGap }]}>

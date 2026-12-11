@@ -22,6 +22,12 @@ export default forwardRef<MusicListType, { header?: OnlineListProps['ListHeaderC
     () => ({
       async loadList(text, source) {
         // const listDetailInfo = searchMusicState.listDetailInfo
+        // 缓存命中分支也要记录搜索上下文：刷新（handleRefresh）用的是
+        // searchInfoRef 里的词和源。此前只在真正发起请求的分支里赋值，
+        // 列表组件重挂载后走缓存路径恢复数据时 searchInfoRef 仍是空词，
+        // 下拉刷新会以空词搜索 → 返回空列表 + maxPage 误判 →「到底啦」。
+        searchInfoRef.current.text = text
+        searchInfoRef.current.source = source
         listRef.current?.setList([], false, source == 'all')
         if (
           searchMusicState.searchText == text &&
@@ -38,8 +44,6 @@ export default forwardRef<MusicListType, { header?: OnlineListProps['ListHeaderC
         } else {
           listRef.current?.setStatus('loading')
           const page = 1
-          searchInfoRef.current.text = text
-          searchInfoRef.current.source = source
           return search(text, page, source)
             .then((list) => {
               // const result = setListInfo(listDetail, id, page)

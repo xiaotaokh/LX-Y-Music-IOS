@@ -7,6 +7,7 @@ import { useSettingValue } from '@/store/setting/hook'
 import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import { getDefaultDownloadPath } from '@/utils/downloadPath'
+import { designRadius, designSpacing } from '@/theme/DesignTokens'
 
 export default memo(() => {
   const t = useI18n()
@@ -30,11 +31,11 @@ export default memo(() => {
 
 const styles = createStyle({
   card: {
-    marginHorizontal: 15,
-    marginTop: 12,
-    marginBottom: 4,
-    padding: 14,
-    borderRadius: 12,
+    marginHorizontal: designSpacing.lg,
+    marginTop: designSpacing.sm,
+    marginBottom: designSpacing.xs,
+    padding: designSpacing.md,
+    borderRadius: designRadius.sm,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -47,7 +48,7 @@ const styles = createStyle({
     fontWeight: '600',
   },
   pathText: {
-    fontSize: 12,
+    fontSize: 13,
     lineHeight: 18,
     marginBottom: 10,
   },

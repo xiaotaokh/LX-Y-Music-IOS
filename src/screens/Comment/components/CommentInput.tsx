@@ -59,7 +59,7 @@ const CommentInput = forwardRef<CommentInputType, CommentInputProps>(({ onSend, 
         <View style={{ borderTopColor: theme['c-border-background'], ...styles.wrapper }}>
             {replyInfo ? (
                 <View style={{ ...styles.replyBar, backgroundColor: theme['c-primary-background-hover'] }}>
-                    <Text size={12} color={theme['c-450']} numberOfLines={1} style={styles.replyText}>
+                    <Text size={13} color={theme['c-450']} numberOfLines={1} style={styles.replyText}>
                         {t('comment_reply_to' as any, { name: replyInfo.userName })}
                     </Text>
                     <TouchableOpacity onPress={handleCancelReply} style={styles.cancelReply}>

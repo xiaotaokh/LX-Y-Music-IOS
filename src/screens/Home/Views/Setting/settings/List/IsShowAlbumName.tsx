@@ -1,35 +1,26 @@
-import { updateSetting } from '@/core/common'
-import { useI18n } from '@/lang'
-import { createStyle } from '@/utils/tools'
 import { memo } from 'react'
-import { View } from 'react-native'
+import { useI18n } from '@/lang'
 import { useSettingValue } from '@/store/setting/hook'
+import { updateSetting } from '@/core/common'
+import SwitchRow from '../Basic/components/SwitchRow'
 
-import CheckBoxItem from '../../components/CheckBoxItem'
-
-export default memo(() => {
+export default memo(({ isLast = false }: { isLast?: boolean }) => {
   const t = useI18n()
   const isShowAlbumName = useSettingValue('list.isShowAlbumName')
   const setShowAlbumName = (isShowAlbumName: boolean) => {
+    // 延迟一帧再落库：开关视觉先切换，避免列表重排把开关动画打断
     requestAnimationFrame(() => {
       updateSetting({ 'list.isShowAlbumName': isShowAlbumName })
     })
   }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem
-        check={isShowAlbumName}
-        onChange={setShowAlbumName}
-        label={t('setting_list_show_album_name')}
-      />
-    </View>
+    <SwitchRow
+      label={t('setting_list_show_album_name_title')}
+      description={t('setting_list_show_album_name_desc')}
+      value={isShowAlbumName}
+      onChange={setShowAlbumName}
+      isLast={isLast}
+    />
   )
-})
-
-const styles = createStyle({
-  content: {
-    marginTop: 5,
-    // marginBottom: 15,
-  },
 })

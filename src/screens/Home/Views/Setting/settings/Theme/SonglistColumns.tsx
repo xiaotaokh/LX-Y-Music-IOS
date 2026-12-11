@@ -1,6 +1,5 @@
 import { memo } from 'react'
-import SubTitle from '../../components/SubTitle'
-import CheckBoxItem from '../../components/CheckBoxItem'
+
 import Text from '@/components/common/Text'
 import { createStyle } from '@/utils/tools'
 import { useI18n } from '@/lang'
@@ -8,6 +7,8 @@ import { useTheme } from '@/store/theme/hook'
 import { useSettingValue } from '@/store/setting/hook'
 import { updateSetting } from '@/core/common'
 import { designSpacing } from '@/theme/DesignTokens'
+import CheckRow from '../Basic/components/CheckRow'
+import SettingsCard from '../Basic/components/SettingsCard'
 
 /**
  * 「歌单封面列数」：歌单页封面网格 2 个一排 / 3 个一排。
@@ -18,7 +19,12 @@ import { designSpacing } from '@/theme/DesignTokens'
  *
  * 只作用于**手机竖屏**：iPad 与大屏（可用宽 ≥ 600pt）仍按可用宽度自适应多列，
  * 大屏固定 2~3 列会浪费横向空间。设置项写在默认设置 `theme.songlistColumns`，
- * 消费点：`SongList/components/Songlist/List.tsx`（歌单页 + 搜索页的歌单结果共用）。
+ * 消费点：`SongList/components/Songlist/List.tsx`（歌单页 + 搜索页的歌单结果共用）、
+ * `Discovery/index.tsx`（推荐页「推荐歌单」网格）。
+ *
+ * ⚠️ 契约（scripts/sim-songlist-columns.js）：`check={columns === 2}` /
+ * `check={columns === 3}` 与两处 `updateSetting({ 'theme.songlistColumns': N })`
+ * 必须保持现有字面写法，脚本按字符串精确匹配，改写法会让回归失败。
  */
 export default memo(() => {
   const t = useI18n()
@@ -26,26 +32,28 @@ export default memo(() => {
   const columns = useSettingValue('theme.songlistColumns') ?? 2
 
   return (
-    <SubTitle title={t('setting_basic_theme_songlist_columns')}>
+    <SettingsCard title={t('setting_basic_theme_songlist_columns')}>
       <Text style={styles.tip} size={12} color={theme['c-font-label']}>
         {t('setting_basic_theme_songlist_columns_desc')}
       </Text>
-      <CheckBoxItem
+      <CheckRow
         check={columns === 2}
         label={t('setting_basic_theme_songlist_columns_2')}
-        onChange={() => { updateSetting({ 'theme.songlistColumns': 2 }) }}
+        onPress={() => { updateSetting({ 'theme.songlistColumns': 2 }) }}
       />
-      <CheckBoxItem
+      <CheckRow
         check={columns === 3}
         label={t('setting_basic_theme_songlist_columns_3')}
-        onChange={() => { updateSetting({ 'theme.songlistColumns': 3 }) }}
+        onPress={() => { updateSetting({ 'theme.songlistColumns': 3 }) }}
+        isLast
       />
-    </SubTitle>
+    </SettingsCard>
   )
 })
 
 const styles = createStyle({
   tip: {
-    marginBottom: designSpacing.sm,
+    paddingTop: designSpacing.sm,
+    lineHeight: 18,
   },
 })

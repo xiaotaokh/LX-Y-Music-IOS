@@ -7,10 +7,10 @@ import lyric from './lyric'
 import hotSearch from './hotSearch'
 import comment from './comment'
 import { resolveQualityAlias } from '@/utils/musicSdk/utils'
-// import tipSearch from './tipSearch'
+import tipSearch from './tipSearch'
 
 const mg = {
-  // tipSearch,
+  tipSearch,
   songList,
   musicSearch,
   leaderboard,

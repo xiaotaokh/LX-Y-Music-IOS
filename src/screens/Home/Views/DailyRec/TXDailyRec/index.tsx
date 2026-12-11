@@ -15,6 +15,7 @@ import commonState from '@/store/common/state'
 import { setNavActiveId } from '@/core/common'
 import PageTopInset from '@/components/common/PageTopInset'
 import SwipeBackArea from '@/components/common/SwipeBackArea'
+import BackPill from '@/components/common/BackPill'
 
 type TabType = 'home' | 'radar' | 'songlist' | 'newsong'
 
@@ -123,9 +124,10 @@ export default memo(() => {
       <View style={styles.titleBlock}>
         {/* 与「推荐」页大标题同一条水平线：同字号/字重，标题行与推荐页 header 行等高、垂直居中 */}
         <View style={styles.titleRow}>
-          <Text style={styles.titleText} size={34} color={theme['c-font']}>
+          <Text style={styles.titleText} size={26} color={theme['c-font']}>
             {t('nav_tx_daily_rec')}
           </Text>
+          <BackPill onPress={handleBackToDiscovery} />
         </View>
         <Tabs activeTab={activeTab} onTabChange={handleTabChange} />
       </View>
@@ -184,10 +186,12 @@ const styles = createStyle({
   // 标题垂直居中后，两页大标题才落在同一条水平线上
   titleRow: {
     minHeight: 42,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   titleText: {
-    fontWeight: '800',
+    fontWeight: '700',
     // 不写死 lineHeight：行高小于字高会把字形往上顶（更贴状态栏）、字号放大时还会裁掉笔画，
     // 与「推荐」页大标题一致，交给系统按字体度量计算
   },

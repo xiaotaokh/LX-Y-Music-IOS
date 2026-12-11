@@ -1,67 +1,25 @@
 import { memo, useCallback, useMemo, useRef, useState, useEffect } from 'react'
 
-import { View, ScrollView, Animated, PanResponder, StyleSheet } from 'react-native'
+import { View, ScrollView, Animated, PanResponder, Pressable, StyleSheet } from 'react-native'
 
-import SubTitle from '../../components/SubTitle'
 import CheckBox from '@/components/common/CheckBox'
 import { createStyle } from '@/utils/tools'
 import { setApiSource } from '@/core/apiSource'
 import { useI18n } from '@/lang'
-import apiSourceInfo from '@/utils/musicSdk/api-source-info'
 import { useSettingValue } from '@/store/setting/hook'
 import { useStatus, useUserApiList, state as userApiState } from '@/store/userApi'
-import Button from '../../components/Button'
 import UserApiEditModal, { type UserApiEditModalType } from './UserApiEditModal'
-import SourceTest from './SourceTest'
+import SettingsCard from './components/SettingsCard'
 import Text from '@/components/common/Text'
 import { useTheme } from '@/store/theme/hook'
 import { Icon } from '@/components/common/Icon'
 import { reorderUserApi } from '@/core/userApi'
+import { BUILTIN_USER_API_IDS } from '@/config/builtinUserApis'
 
 import { acquireScrollLock, releaseScrollLock } from '@/utils/scrollLock'
-import { designRadius, designSpacing, designTypography } from '@/theme/DesignTokens'
-import { applyOpacity } from '@/utils/colorOpacity'
-
-const apiSourceList = apiSourceInfo.map((api) => ({
-  id: api.id,
-  name: api.name,
-  disabled: api.disabled,
-}))
+import { designSpacing, designTypography } from '@/theme/DesignTokens'
 
 const LONG_PRESS_MS = 350
-
-const useActive = (id: string) => {
-  const activeLangId = useSettingValue('common.apiSource')
-  const isActive = useMemo(() => activeLangId == id, [activeLangId, id])
-  return isActive
-}
-
-const BuiltInItem = ({
-  id,
-  name,
-  change,
-}: {
-  id: string
-  name: string
-  change: (id: string) => void
-}) => {
-  const isActive = useActive(id)
-  return (
-    <CheckBox
-      marginBottom={5}
-      block
-      check={isActive}
-      onChange={() => {
-        change(id)
-      }}
-      need
-    >
-      <Text style={styles.sourceLabel}>
-        {name}
-      </Text>
-    </CheckBox>
-  )
-}
 
 interface UserApiItemProps {
   item: {
@@ -221,21 +179,25 @@ const UserApiItem = memo(({
         <View style={styles.dragHandle} {...panResponder.panHandlers}>
           <Icon name="menu" color={theme['c-font-label']} size={16} />
         </View>
-        <Text style={[styles.userApiItemName, { color: theme['c-font'] }]}>
-          {item.name}
-          {item.desc ? (
-            <Text style={styles.userApiItemDesc} color={theme['c-500']} size={designTypography.caption}>
-              {' '}
-              {item.desc}
-            </Text>
-          ) : null}
+        <View style={styles.userApiItemTextWrap}>
+          <Text style={[styles.userApiItemName, { color: theme['c-font'] }]} numberOfLines={1}>
+            {item.name}
+            {item.desc ? (
+              <Text style={styles.userApiItemDesc} color={theme['c-500']} size={12}>
+                {' '}
+                {item.desc}
+              </Text>
+            ) : null}
+          </Text>
           {item.statusLabel ? (
-            <Text style={styles.userApiItemStatus} size={designTypography.caption}>
-              {' '}
+            <Text
+              size={11}
+              style={[styles.userApiItemStatus, { color: theme['c-primary'], backgroundColor: theme['c-primary-alpha-800'] }]}
+            >
               {item.statusLabel}
             </Text>
           ) : null}
-        </Text>
+        </View>
         <CheckBox
           check={isChecked}
           label=""
@@ -255,19 +217,15 @@ const UserApiItem = memo(({
 export default memo(() => {
   const t = useI18n()
   const theme = useTheme()
-  const subContainerOpacity = useSettingValue('theme.subContainerOpacity')
-  const list = useMemo(
-    () =>
-      apiSourceList.map((s) => ({
-        name: t(`setting_basic_source_${s.id}`) || s.name,
-        id: s.id,
-      })),
-    [t],
-  )
   const setApiSourceId = useCallback((id: string) => {
     setApiSource(id)
   }, [])
   const userApiListRaw = useUserApiList()
+  // 内置音源固定显示在「内置音源」卡片，不进入自定义源列表（不可排序/删除/修改）。
+  const customUserApiListRaw = useMemo(
+    () => userApiListRaw.filter(api => !BUILTIN_USER_API_IDS.includes(api.id)),
+    [userApiListRaw],
+  )
   const apiStatus = useStatus()
   const apiSourceSetting = useSettingValue('common.apiSource')
   const userApiList = useMemo(() => {
@@ -279,19 +237,18 @@ export default memo(() => {
 
       return status
     }
-    return userApiListRaw.map((api) => {
-      const statusLabel = api.id == apiSourceSetting ? `[${getApiStatus()}]` : ''
+    return customUserApiListRaw.map((api) => {
+      const statusLabel = api.id == apiSourceSetting ? getApiStatus() : ''
       return {
         id: api.id,
         name: api.name,
-        label: `${api.name}${statusLabel}`,
         desc: [/^\d/.test(api.version) ? `v${api.version}` : api.version]
           .filter(Boolean)
           .join(', '),
         statusLabel,
       }
     })
-  }, [userApiListRaw, apiStatus, apiSourceSetting, t])
+  }, [customUserApiListRaw, apiStatus, apiSourceSetting, t])
 
   const modalRef = useRef<UserApiEditModalType>(null)
   const handleShow = () => {
@@ -427,11 +384,13 @@ export default memo(() => {
 
   const persistReorder = useCallback((from: number, to: number) => {
     if (from === to) return
-    const next = [...userApiState.list]
-    const [moved] = next.splice(from, 1)
+    // 拖拽索引只对应自定义源列表；内置源顺序固定，不参与排序。
+    const builtinList = userApiState.list.filter(api => BUILTIN_USER_API_IDS.includes(api.id))
+    const customList = userApiState.list.filter(api => !BUILTIN_USER_API_IDS.includes(api.id))
+    const [moved] = customList.splice(from, 1)
     if (!moved) return
-    next.splice(to, 0, moved)
-    void reorderUserApi(next)
+    customList.splice(to, 0, moved)
+    void reorderUserApi([...builtinList, ...customList])
   }, [])
 
   const handleDragRelease = useCallback(() => {
@@ -466,74 +425,76 @@ export default memo(() => {
   const reorderHint = t('setting_basic_source_user_api_reorder_tip')
 
   return (
-    <SubTitle title={t('setting_basic_source')}>
-      <View style={styles.list}>
-        {list.map(({ id, name }) => (
-          <BuiltInItem name={name} id={id} key={id} change={setApiSourceId} />
-        ))}
-      </View>
-      {userApiList.length > 0 && (
-        <View
-          style={{
-            ...styles.userApiContainer,
-            backgroundColor: applyOpacity(theme['c-main-background'], subContainerOpacity),
-          }}
+    <SettingsCard
+      title={t('setting_basic_source')}
+      right={(
+        <Pressable
+          style={[styles.manageBtn, { borderColor: theme['c-border-background'] }]}
+          onPress={handleShow}
+          accessibilityRole="button"
         >
-          <ScrollView
-            style={styles.userApiScrollView}
-            keyboardShouldPersistTaps={'always'}
-            scrollEnabled={draggingIndex == null}
-          >
-            <View style={styles.userApiList}>
-              {userApiList.map((item, idx) => {
-                const anim = animsRef.current[idx] ?? createAnim()
-                const isDragSource = draggingIndex === idx
-                return (
-                  <UserApiItem
-                    key={item.id}
-                    item={item}
-                    index={idx}
-                    isChecked={apiSourceSetting === item.id}
-                    isDragging={draggingIndex != null}
-                    isDragSource={isDragSource}
-                    translateY={anim.translateY}
-                    scale={anim.scale}
-                    opacity={anim.opacity}
-                    zIndex={isDragSource ? 10 : 1}
-                    onLayoutHeight={handleLayoutHeight}
-                    onDragGrant={acquireDragLock}
-                    onLongPressStart={handleLongPressStart}
-                    onDragMove={handleDragMove}
-                    onDragRelease={handleDragRelease}
-                    onDragCancel={handleDragCancel}
-                    onDragEnd={releaseDragLock}
-                    onChange={setApiSourceId}
-                    dragHandleHint={reorderHint}
-                  />
-                )
-              })}
-            </View>
-          </ScrollView>
-        </View>
+          <Icon name="slider" size={13} color={theme['c-font']} />
+          <Text size={13} style={styles.manageLabel} color={theme['c-font']}>
+            {t('setting_basic_source_manage')}
+          </Text>
+        </Pressable>
       )}
-      <View style={styles.btn}>
-        <Button onPress={handleShow}>{t('setting_basic_source_user_api_btn')}</Button>
-      </View>
-      <SourceTest />
+    >
+      {userApiList.length > 0 && (
+        <ScrollView
+          style={styles.userApiScrollView}
+          keyboardShouldPersistTaps={'always'}
+          scrollEnabled={draggingIndex == null}
+        >
+          <View style={styles.userApiList}>
+            {userApiList.map((item, idx) => {
+              const anim = animsRef.current[idx] ?? createAnim()
+              const isDragSource = draggingIndex === idx
+              return (
+                <UserApiItem
+                  key={item.id}
+                  item={item}
+                  index={idx}
+                  isChecked={apiSourceSetting === item.id}
+                  isDragging={draggingIndex != null}
+                  isDragSource={isDragSource}
+                  translateY={anim.translateY}
+                  scale={anim.scale}
+                  opacity={anim.opacity}
+                  zIndex={isDragSource ? 10 : 1}
+                  onLayoutHeight={handleLayoutHeight}
+                  onDragGrant={acquireDragLock}
+                  onLongPressStart={handleLongPressStart}
+                  onDragMove={handleDragMove}
+                  onDragRelease={handleDragRelease}
+                  onDragCancel={handleDragCancel}
+                  onDragEnd={releaseDragLock}
+                  onChange={setApiSourceId}
+                  dragHandleHint={reorderHint}
+                />
+              )
+            })}
+          </View>
+        </ScrollView>
+      )}
       <UserApiEditModal ref={modalRef} />
-    </SubTitle>
+    </SettingsCard>
   )
 })
 
 const styles = createStyle({
-  list: {
-    flexGrow: 0,
-    flexShrink: 1,
+  // 卡头右侧「管理」按钮：描边小药丸（滑杆图标 + 管理），打开自定义源管理弹窗
+  manageBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    height: 30,
+    paddingHorizontal: designSpacing.sm,
+    borderRadius: 10,
+    borderWidth: 1,
   },
-  userApiContainer: {
-    marginTop: designSpacing.xs,
-    borderRadius: designRadius.sm,
-    overflow: 'hidden',
+  manageLabel: {
+    fontWeight: '600',
   },
   userApiScrollView: {
     flexGrow: 0,
@@ -543,9 +504,7 @@ const styles = createStyle({
   },
   userApiItem: {
     paddingVertical: designSpacing.sm,
-    paddingHorizontal: designSpacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderRadius: designRadius.sm,
   },
   userApiItemInfo: {
     flex: 1,
@@ -553,13 +512,24 @@ const styles = createStyle({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  userApiItemName: {
-    fontSize: designTypography.body,
+  userApiItemTextWrap: {
     flex: 1,
     paddingLeft: designSpacing.xs,
   },
+  userApiItemName: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
   userApiItemDesc: {},
-  userApiItemStatus: {},
+  // 状态标签：绿色小胶囊（如「初始化成功」），只出现在当前选中源行
+  userApiItemStatus: {
+    alignSelf: 'flex-start',
+    marginTop: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 6,
+    fontWeight: '600',
+  },
   dragHandle: {
     paddingHorizontal: designSpacing.xs,
     paddingVertical: designSpacing.xs,
@@ -570,9 +540,4 @@ const styles = createStyle({
     marginTop: 2,
     textAlign: 'center',
   },
-  btn: {
-    marginTop: designSpacing.xs,
-    flexDirection: 'row',
-  },
-  sourceLabel: {},
 })

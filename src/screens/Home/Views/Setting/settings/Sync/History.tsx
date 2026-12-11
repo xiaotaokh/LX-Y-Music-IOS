@@ -3,7 +3,6 @@ import { View, TouchableOpacity, ScrollView } from 'react-native'
 // import { gzip, ungzip } from 'pako'
 import { Icon } from '@/components/common/Icon'
 
-import Button from '../../components/Button'
 import { getSyncHostHistory, removeSyncHostHistory, setSyncHost } from '@/plugins/sync/data'
 import Popup, { type PopupType } from '@/components/common/Popup'
 import { BorderWidths } from '@/theme'
@@ -13,6 +12,7 @@ import { useI18n } from '@/lang'
 import { useSettingValue } from '@/store/setting/hook'
 import { createStyle } from '@/utils/tools'
 import { designSpacing } from '@/theme/DesignTokens'
+import Button from '../../components/Button'
 
 type SyncHistoryItem = Awaited<ReturnType<typeof getSyncHostHistory>>[number]
 
@@ -49,7 +49,9 @@ const HistoryListItem = ({
         <Text numberOfLines={1}>{item}</Text>
       </TouchableOpacity>
       <TouchableOpacity onPress={handleRemove} style={styles.listBtn}>
-        <Icon name="remove" color={theme['c-font-label']} size={12} />
+        {/* 删除图标走 c-600：c-font-label(=c-450) 在白底仅 2.78:1，
+            低于非图形元素 3:1 门槛，12pt 的 ✕ 很容易看不见 */}
+        <Icon name="remove" color={theme['c-600']} size={12} />
       </TouchableOpacity>
     </View>
   )
@@ -121,7 +123,8 @@ const HistoryList = forwardRef<HistoryListType, HistoryListProps>(({ onSelect },
             />
           ))
         ) : (
-          <Text style={styles.tipText} color={theme['c-font-label']}>
+          // 空态提示走 c-600（浅底 4.29:1 / 深底 5.60:1），原 c-font-label 看不清
+          <Text style={styles.tipText} color={theme['c-600']}>
             {t('setting_sync_history_empty')}
           </Text>
         )}
@@ -147,7 +150,8 @@ export default memo(({ setHost }: { setHost: (host: string) => void }) => {
   return (
     <>
       <View style={styles.btn}>
-        <Button disabled={isEnableSync} onPress={showPopup}>
+        {/* 与其它设置页动作按钮统一为「无底色 + 描边」形态 */}
+        <Button variant="outline" compact disabled={isEnableSync} onPress={showPopup}>
           {t('setting_sync_history')}
         </Button>
       </View>
@@ -159,8 +163,7 @@ export default memo(({ setHost }: { setHost: (host: string) => void }) => {
 const styles = createStyle({
   btn: {
     flexDirection: 'row',
-    marginLeft: designSpacing.md,
-    marginBottom: designSpacing.sm,
+    marginBottom: designSpacing.lg,
   },
   tipText: {
     textAlign: 'center',

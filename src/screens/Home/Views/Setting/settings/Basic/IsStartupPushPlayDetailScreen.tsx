@@ -1,33 +1,20 @@
-import { updateSetting } from '@/core/common'
-import { useI18n } from '@/lang'
-import { createStyle } from '@/utils/tools'
 import { memo } from 'react'
-import { View } from 'react-native'
-import { useSettingValue } from '@/store/setting/hook'
+import { useI18n } from '@/lang'
+import KeySwitchRow from './components/KeySwitchRow'
 
-import CheckBoxItem from '../../components/CheckBoxItem'
-
-export default memo(() => {
+// 「启动后打开播放详情页」：读取 player.startupPushPlayDetailScreen，
+// 消费方见 screens/Home/index.tsx（Home 挂载时若为 true 就 push 播放详情页）。
+//
+// 此前本组件的 JSX 从未被 Basic/index.tsx 引用（成了孤儿文件），导致这个功能
+// 只能靠默认值 false 一直关着、界面上无法开启。现按基本设置的卡片行接入。
+export default memo(({ isLast = false }: { isLast?: boolean }) => {
   const t = useI18n()
-  const startupPushPlayDetailScreen = useSettingValue('player.startupPushPlayDetailScreen')
-  const setStartupPushPlayDetailScreen = (startupPushPlayDetailScreen: boolean) => {
-    updateSetting({ 'player.startupPushPlayDetailScreen': startupPushPlayDetailScreen })
-  }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem
-        check={startupPushPlayDetailScreen}
-        label={t('setting_basic_startup_push_play_detail_screen')}
-        onChange={setStartupPushPlayDetailScreen}
-      />
-    </View>
+    <KeySwitchRow
+      settingKey="player.startupPushPlayDetailScreen"
+      label={t('setting_basic_startup_push_play_detail_screen')}
+      isLast={isLast}
+    />
   )
-})
-
-const styles = createStyle({
-  content: {
-    marginTop: 5,
-    // marginBottom: 15,
-  },
 })

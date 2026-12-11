@@ -3,6 +3,14 @@ import searchSonglistActions, { type SearchResult } from '@/store/search/songlis
 import musicSdk from '@/utils/musicSdk'
 import { toast } from '@/utils/tools'
 
+// 过期判断只看 源+搜索词，不看页码（key 格式 `page__source__text`）：
+// 下拉刷新（page 1）与加载更多（page 2+）并发时页码不同不算过期，
+// 否则先返回的请求被误判丢弃、刷新路径会以空数组清空列表（同 music 搜索）。
+const isStaleKey = (key: string, currentKey: string) => {
+  const restOf = (k: string) => k.split('__').slice(1).join('__')
+  return restOf(key) != restOf(currentKey)
+}
+
 export const setSource: (typeof searchSonglistActions)['setSource'] = (source) => {
   searchSonglistActions.setSource(source)
 }
@@ -55,7 +63,7 @@ export const search = async(
       )
     }
     return Promise.all(task).then((results: SearchResult[]) => {
-      if (key != listInfo.key) return []
+      if (isStaleKey(key, listInfo.key)) return []
       setSearchText(text)
       setSource(sourceId)
       return setListInfo(results, page, text)
@@ -67,7 +75,7 @@ export const search = async(
       (
         musicSdk[sourceId]?.songList.search(text, page, listInfo.limit) as Promise<SearchResult>
       ).then((data: SearchResult) => {
-        if (key != listInfo.key) return []
+        if (isStaleKey(key, listInfo.key)) return []
         return setListInfo(data, page, text)
       }) ?? Promise.reject(new Error('source not found: ' + sourceId))
     ).catch((err: any) => {

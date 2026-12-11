@@ -10,6 +10,7 @@ import SonglistDetail from '../../../SonglistDetail'
 import { rememberHomeSubView, clearHomeSubView, takeRestorableSubView } from '@/core/homeSubView'
 import commonState from '@/store/common/state'
 import { useI18n } from '@/lang'
+import { designSpacing } from '@/theme/DesignTokens'
 import MusicInfoOnline = LX.Music.MusicInfoOnline
 
 interface SonglistInfo {
@@ -60,6 +61,8 @@ export default () => {
 
   useEffect(() => {
     void getSongListSetting().then((info) => {
+      // 防御：设置读取异常为空时直接返回（页头的兜底初始化会自行完成首次加载）
+      if (!info) return
       let { source, sortId, tagId, tagName } = info
       // 平台入口下线兜底（用户要求移除的 Gitcode / 汽水音乐已不在平台列表里）：
       // 持久化里仍停在已下线平台时，回退到首个可用平台并纠正存储；否则页面会卡在
@@ -79,7 +82,16 @@ export default () => {
     })
   }, [loadList, headerKey])
 
+  // 首次挂载后不重挂载页头：headerKey 初值即为当前时间，页头（含平台/排序/标签行）
+  // 的首个实例由上方 getSongListSetting effect 直接 setSource 初始化。
+  // 此前这里在初次挂载也 setHeaderKey(Date.now())，会把页头换 key 重建，
+  // 而标签请求恰好落在旧实例上被卸载守卫丢弃 → 首次进入标签区空白、切换平台后才出现。
+  const didInitRef = useRef(false)
   useEffect(() => {
+    if (!didInitRef.current) {
+      didInitRef.current = true
+      return
+    }
     if (!selectedList) {
       setHeaderKey(Date.now())
       loadList()
@@ -159,7 +171,7 @@ export default () => {
           header={(
             // 负边距抵消 Songlist 列表 FlatList 的 10pt 水平框架内边距，
             // 让平台/分类/标签横滑行的滚动范围直达屏幕左右两缘（与推荐页一致）
-            <View style={{ marginHorizontal: -10 }}>
+            <View style={{ marginHorizontal: -designSpacing.lg }}>
               <HeaderBar
                 key={headerKey}
                 ref={headerBarRef}

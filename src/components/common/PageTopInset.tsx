@@ -1,7 +1,7 @@
 import { memo, useMemo } from 'react'
 import { View } from 'react-native'
 
-import { useSafeAreaTop, useStatusbarHeight } from '@/store/common/hook'
+import { useSafeAreaTop } from '@/store/common/hook'
 import { designSpacing } from '@/theme/DesignTokens'
 
 interface PageTopInsetProps {
@@ -21,16 +21,16 @@ interface PageTopInsetProps {
 }
 
 const PageTopInset = memo(({ withSafeAreaTop = false }: PageTopInsetProps) => {
-  const statusBarHeight = useStatusbarHeight()
   const safeAreaTop = useSafeAreaTop()
 
   const style = useMemo(
     () => ({
-      // 与「推荐」页大标题（Discovery.header.paddingTop）用同一公式，
-      // 固定页头再补上列表会自动获得的系统安全区顶部插图。
-      paddingTop: (withSafeAreaTop ? safeAreaTop : 0) + Math.max(designSpacing.sm, statusBarHeight - designSpacing.md),
+      // 统一顶部节奏（安全区 + 8pt）：
+      // - 固定页头（withSafeAreaTop）：自补安全区高度 + 8pt 呼吸间距；
+      // - 列表内页头：系统已自动叠加安全区插图，这里只加 8pt。
+      paddingTop: (withSafeAreaTop ? safeAreaTop : 0) + designSpacing.xs,
     }),
-    [withSafeAreaTop, safeAreaTop, statusBarHeight],
+    [withSafeAreaTop, safeAreaTop],
   )
 
   return <View style={style} />

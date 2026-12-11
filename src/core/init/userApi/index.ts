@@ -10,6 +10,7 @@ import { log, setUserApiList, setUserApiStatus } from '@/core/userApi'
 import settingState from '@/store/setting/state'
 import { fetchData } from './request'
 import { getUserApiList } from '@/utils/data'
+import { ensureBundledUserApis } from '@/core/userApiBuiltin'
 import { confirmDialog, openUrl, tipDialog } from '@/utils/tools'
 
 const parseFileSize = (sizeStr: string): number => {
@@ -366,5 +367,7 @@ export default async(_setting: LX.AppSetting) => {
     }
   })
 
+  // 内置音源始终存在：缺失补回、脚本恢复为随包版本（不改当前选中项）
+  await ensureBundledUserApis()
   setUserApiList(await getUserApiList())
 }

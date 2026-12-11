@@ -128,8 +128,8 @@ const KgWebLoginModal = forwardRef<KgWebLoginModalType, object>((_, ref) => {
 
   return (
     <Modal ref={modalRef} statusBarPadding={false} bgHide={false} bgColor="rgba(0,0,0,0.5)">
-      <View style={styles.container}>
-        <View style={[styles.header, { height: 56 + useStatusbarHeight(), paddingTop: useStatusbarHeight(), backgroundColor: theme['c-content-background'] }]}>
+      <View style={[styles.container, { backgroundColor: theme['c-content-background'] }]}>
+        <View style={[styles.header, { height: 56 + useStatusbarHeight(), paddingTop: useStatusbarHeight(), backgroundColor: theme['c-content-background'], borderBottomColor: theme['c-border-background'] }]}>
           <TouchableOpacity onPress={handleClose} style={styles.backBtn}><Icon name="chevron-left" size={26} color={theme['c-font']} /></TouchableOpacity>
           <Text size={18}>登录</Text>
           <View style={{ width: 44 }} />
@@ -155,7 +155,7 @@ const KgWebLoginModal = forwardRef<KgWebLoginModalType, object>((_, ref) => {
 
         {showVerify && verifyHtml ? (
           <View style={styles.verifyOverlay}>
-            <View style={styles.verifyBox}>
+            <View style={[styles.verifyBox, { backgroundColor: theme['c-content-background'] }]}>
               <WebView source={{ html: verifyHtml }} onMessage={handleVerifyMsg} style={{ flex: 1 }} javaScriptEnabled domStorageEnabled useWebKit cacheEnabled={false} incognito nestedScrollEnabled overScrollMode="never" bounces={false} setSupportMultipleWindows={false} allowsFullscreenVideo mediaPlaybackRequiresUserAction={false} />
             </View>
           </View>
@@ -163,7 +163,7 @@ const KgWebLoginModal = forwardRef<KgWebLoginModalType, object>((_, ref) => {
 
         <RNModal visible={showMultiAccount} transparent animationType="fade" onRequestClose={() => { setShowMultiAccount(false) }}>
           <View style={styles.modalOverlay}>
-            <View style={[styles.modalBox, { backgroundColor: '#fff' }]}>
+            <View style={[styles.modalBox, { backgroundColor: theme['c-content-background'] }]}>
               <Text size={16} style={{ textAlign: 'center', marginBottom: 16, color: theme['c-font'] }}>该手机号绑定了多个账号</Text>
               <View style={[styles.idInput, { borderBottomColor: (theme as any)['c-border'] }]}>
                 <TextInput style={[styles.idInputText, { color: theme['c-font'] }]} placeholder="请输入您要登录的酷狗ID" placeholderTextColor={theme['c-font-label']} value={selectedId} onChangeText={setSelectedId} keyboardType="number-pad" autoFocus />
@@ -172,7 +172,9 @@ const KgWebLoginModal = forwardRef<KgWebLoginModalType, object>((_, ref) => {
                 <Text size={16} color="#fff">确定登录</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.modalBtn, { backgroundColor: (theme as any)['c-border'], marginTop: 10 }]} onPress={() => { setShowMultiAccount(false); setPendingData(null); setSelectedId('') }} activeOpacity={0.8}>
-                <Text size={16} color="#fff">取消</Text>
+                {/* 底色是浅灰的 c-border，白字在浅色主题下对比度不足（约 1.2:1，几乎看不见），
+                    改用主题正文色 c-font */}
+                <Text size={16} color={theme['c-font']}>取消</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -184,9 +186,14 @@ const KgWebLoginModal = forwardRef<KgWebLoginModalType, object>((_, ref) => {
 
 export default KgWebLoginModal
 
+// 底色一律走主题令牌（在组件里以 inline style 叠加），不在样式表里写死。
+// 早期这里是 StyleSheet.create + '#ffffff' 硬编码，导致两个问题：
+//   ① 深色主题下整个登录页是一片刺眼纯白；
+//   ② 不受「设置 - 主题设置 - 底色透明度」控制，与其余三个登录弹窗
+//      （QQ / Web / YouTube）不一致 —— 那三个都用 c-content-background。
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#ffffff' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: '#f0f0f0' },
+  container: { flex: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, borderBottomWidth: 1 },
   backBtn: { padding: 8, width: 44, alignItems: 'center', justifyContent: 'center' },
 
   smsTitle: { textAlign: 'center', marginTop: 20, marginBottom: 20, fontWeight: '500' },
@@ -195,9 +202,9 @@ const styles = StyleSheet.create({
   loginBtn: { marginTop: 30, marginHorizontal: 20, paddingVertical: 14, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   smsTip: { textAlign: 'center', marginTop: 20, lineHeight: 18, paddingHorizontal: 20 },
   verifyOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center' },
-  verifyBox: { width: '90%', height: 350, borderRadius: 16, overflow: 'hidden', backgroundColor: '#fff' },
+  verifyBox: { width: '90%', height: 350, borderRadius: 16, overflow: 'hidden' },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center' },
-  modalBox: { width: '80%', borderRadius: 16, padding: 24, backgroundColor: '#fff' },
+  modalBox: { width: '80%', borderRadius: 16, padding: 24 },
   idInput: { borderBottomWidth: 1, paddingVertical: 14, marginTop: 8 },
   idInputText: { fontSize: 15, padding: 0 },
   modalBtn: { paddingVertical: 14, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },

@@ -1,12 +1,12 @@
 import { memo } from 'react'
-import { View } from 'react-native'
 import { updateSetting } from '@/core/common'
 import { useI18n } from '@/lang'
-import { createStyle, toast } from '@/utils/tools'
+import { toast } from '@/utils/tools'
 import { useSettingValue } from '@/store/setting/hook'
-import CheckBoxItem from '../../components/CheckBoxItem'
+import SwitchRow from '../Basic/components/SwitchRow'
 
-export default memo(() => {
+// 卡片行样式同 IsShowNotificationImage.tsx；切换后的 toast 提示与设置键未动。
+export default memo(({ isLast = false }: { isLast?: boolean }) => {
   const t = useI18n()
   const useNativeFlacPlayer = useSettingValue('player.useNativeFlacPlayer')
   const setUseNativeFlacPlayer = (val: boolean) => {
@@ -15,19 +15,12 @@ export default memo(() => {
   }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem
-        check={useNativeFlacPlayer}
-        onChange={setUseNativeFlacPlayer}
-        helpDesc={t('setting_play_use_native_flac_desc')}
-        label={t('setting_play_use_native_flac')}
-      />
-    </View>
+    <SwitchRow
+      label={t('setting_play_use_native_flac')}
+      helpDesc={t('setting_play_use_native_flac_desc')}
+      value={useNativeFlacPlayer}
+      onChange={setUseNativeFlacPlayer}
+      isLast={isLast}
+    />
   )
-})
-
-const styles = createStyle({
-  content: {
-    marginTop: 5,
-  },
 })

@@ -76,8 +76,8 @@ const CommentFloor = memo(({
     if (comment.likedCount == null) return null
     return (
       <View style={styles.like}>
-        <Icon name="thumbs-up" style={{ color: theme['c-450'] }} size={12} />
-        <Text style={styles.likedCount} size={12} color={theme['c-450']}>
+        <Icon name="thumbs-up" style={{ color: theme['c-450'] }} size={13} />
+        <Text style={styles.likedCount} size={13} color={theme['c-450']}>
           {comment.likedCount}
         </Text>
       </View>
@@ -110,11 +110,11 @@ const CommentFloor = memo(({
                 {comment.userName}
               </Text>
               <View style={styles.metaInfo}>
-                <Text numberOfLines={1} size={12} color={theme['c-450']}>
+                <Text numberOfLines={1} size={13} color={theme['c-450']}>
                   {comment.timeStr}
                 </Text>
                 {comment.location ? (
-                  <Text numberOfLines={1} style={styles.location} size={12} color={theme['c-450']}>
+                  <Text numberOfLines={1} style={styles.location} size={13} color={theme['c-450']}>
                     {t('location', { location: comment.location })}
                   </Text>
                 ) : null}
@@ -134,14 +134,14 @@ const CommentFloor = memo(({
             <View style={styles.actionBar}>
               <TouchableOpacity onPress={handleReply} style={styles.actionBtn}>
                 <Icon name="comment" size={14} color={theme['c-450']} />
-                <Text size={12} color={theme['c-450']} style={styles.actionText}>
+                <Text size={13} color={theme['c-450']} style={styles.actionText}>
                   {t('comment_reply' as any)}
                 </Text>
               </TouchableOpacity>
               {showDeleteBtn ? (
                 <TouchableOpacity onPress={handleDelete} style={styles.actionBtn}>
                   <Icon name="close" size={14} color={theme['c-450']} />
-                  <Text size={12} color={theme['c-450']} style={styles.actionText}>
+                  <Text size={13} color={theme['c-450']} style={styles.actionText}>
                     {t('comment_delete' as any)}
                   </Text>
                 </TouchableOpacity>

@@ -17,7 +17,7 @@ export default memo(({ title, children }: Props) => {
   return (
     <View style={styles.container}>
       <View style={styles.titleRow}>
-        <Text style={{ ...styles.title, color: theme['c-font-label'] }} size={14}>
+        <Text style={{ ...styles.title, color: theme['c-font-label'] }} size={13}>
           {title}
         </Text>
       </View>
@@ -38,7 +38,7 @@ const styles = createStyle({
     marginBottom: designSpacing.sm,
   },
   title: {
-    fontWeight: '700',
+    fontWeight: '600',
     textTransform: 'uppercase',
     flex: 1,
   },

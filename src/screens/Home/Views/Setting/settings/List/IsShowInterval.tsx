@@ -1,34 +1,26 @@
-import { updateSetting } from '@/core/common'
-import { useI18n } from '@/lang'
-import { createStyle } from '@/utils/tools'
 import { memo } from 'react'
-import { View } from 'react-native'
+import { useI18n } from '@/lang'
 import { useSettingValue } from '@/store/setting/hook'
+import { updateSetting } from '@/core/common'
+import SwitchRow from '../Basic/components/SwitchRow'
 
-import CheckBoxItem from '../../components/CheckBoxItem'
-
-export default memo(() => {
+export default memo(({ isLast = false }: { isLast?: boolean }) => {
   const t = useI18n()
   const isShowInterval = useSettingValue('list.isShowInterval')
   const setShowInterval = (isShowInterval: boolean) => {
+    // 同上：延迟一帧再落库，避免列表重排打断开关动画
     requestAnimationFrame(() => {
       updateSetting({ 'list.isShowInterval': isShowInterval })
     })
   }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem
-        check={isShowInterval}
-        onChange={setShowInterval}
-        label={t('setting_list_show interval')}
-      />
-    </View>
+    <SwitchRow
+      label={t('setting_list_show_interval_title')}
+      description={t('setting_list_show_interval_desc')}
+      value={isShowInterval}
+      onChange={setShowInterval}
+      isLast={isLast}
+    />
   )
-})
-
-const styles = createStyle({
-  content: {
-    marginTop: 5,
-  },
 })

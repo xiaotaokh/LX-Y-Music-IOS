@@ -12,6 +12,7 @@ import { useIsWyArtistFollowed } from '@/store/user/hook'
 import { addWyFollowedArtist, removeWyFollowedArtist } from '@/store/user/action'
 import { type FollowedArtistInfo } from '@/store/user/state.ts'
 import { log } from '@/utils/log'
+import { designSpacing } from '@/theme/DesignTokens'
 
 export default memo(({ artist, showFollowButton = false }: { artist: any, showFollowButton?: boolean }) => {
   const theme = useTheme()
@@ -66,9 +67,9 @@ export default memo(({ artist, showFollowButton = false }: { artist: any, showFo
   const alias = artist.alias?.length ? ` ${artist.alias[0]}` : ''
 
   return (
-    <TouchableOpacity style={styles.container} onPress={handlePress}>
+    <TouchableOpacity style={[styles.container, { borderBottomColor: theme['c-border-background'] }]} onPress={handlePress}>
       {artist.picUrl || artist.img1v1Url ? (
-        <Image url={artist.picUrl || artist.img1v1Url} style={styles.avatar} />
+        <Image url={artist.picUrl || artist.img1v1Url} style={[styles.avatar, { backgroundColor: theme['c-primary-light-900-alpha-200'] }]} />
       ) : (
         <View style={[styles.avatar, styles.avatarPlaceholder]}>
           <Icon name="artist" size={30} color={theme['c-font-label']} />
@@ -101,9 +102,8 @@ const styles = createStyle({
     height: 100,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 15,
+    paddingHorizontal: designSpacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0,0,0,0.05)',
   },
   avatar: {
     width: 70,
@@ -113,14 +113,13 @@ const styles = createStyle({
   avatarPlaceholder: {
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.05)',
   },
   info: {
     flex: 1,
     marginLeft: 15,
   },
   followButton: {
-    paddingHorizontal: 15,
+    paddingHorizontal: designSpacing.md,
     paddingVertical: 6,
     borderRadius: 15,
   },

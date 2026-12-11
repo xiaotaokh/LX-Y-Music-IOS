@@ -1,19 +1,19 @@
 import { useCallback, useMemo, useRef, useState, forwardRef, useImperativeHandle, useEffect } from 'react'
 import { FlatList, type FlatListProps, Keyboard, RefreshControl, View } from 'react-native'
-import ListItem, { ITEM_HEIGHT } from './ListItem'
 import { createStyle, getRowInfo, type RowInfoType } from '@/utils/tools'
 import { useHorizontalMode } from '@/utils/hooks'
-import type { Position } from './ListMenu'
-import type { SelectMode } from './MultipleModeBar'
 import { useTheme } from '@/store/theme/hook'
 import settingState from '@/store/setting/state'
-import { MULTI_SELECT_BAR_HEIGHT } from './MultipleModeBar'
 import { useI18n } from '@/lang'
 import Text from '@/components/common/Text'
-import { handlePlay } from './listAction'
 import { useSettingValue } from '@/store/setting/hook'
-import { useBottomOverlayInset } from '@/store/common/hook'
+import { useBottomOverlayInset, useFontSize } from '@/store/common/hook'
 import { usePhantomScrollGuard } from '@/utils/hooks/usePhantomScrollGuard'
+import { handlePlay } from './listAction'
+import { MULTI_SELECT_BAR_HEIGHT } from './MultipleModeBar'
+import type { SelectMode } from './MultipleModeBar'
+import type { Position } from './ListMenu'
+import ListItem, { getItemHeight } from './ListItem'
 
 type FlatListType = FlatListProps<LX.Music.MusicInfoOnline>
 export type { RowInfoType }
@@ -36,6 +36,9 @@ export interface ListProps {
   playingId?: string | null
   listId?: string
   onListUpdate?: (list: LX.Music.MusicInfoOnline[]) => void
+  // 行间分隔线。默认 false，保持既有 10 个调用页面的观感不变；
+  // 需要「成组卡片」质感的页面（歌单详情）显式传 true。
+  showDivider?: boolean
 }
 
 export interface ListType {
@@ -68,10 +71,13 @@ const List = forwardRef<ListType, ListProps>(
       forcePlayList,
       playingId,
       onListUpdate,
+      showDivider = false,
     },
     ref,
   ) => {
     const theme = useTheme()
+    // 行高随字体缩放设置联动（与 ListItem.getHeight 同一函数，保证 getItemLayout 一致）
+    const fontScale = useFontSize()
     const flatListRef = useRef<FlatList>(null)
     // 首次进入的幽灵偏移修正（详见 usePhantomScrollGuard 注释）：页头在列表内容里，
     // 页首次上屏时原生安全区插图的一次性变化会把 contentOffset 抬到 0 以上，
@@ -269,6 +275,9 @@ const List = forwardRef<ListType, ListProps>(
       handleLongPress,
       onShowMenu,
       rowInfo,
+      showDivider,
+      numColumns,
+      visibleCount: 0,
     })
     renderDepsRef.current = {
       showSource,
@@ -281,9 +290,17 @@ const List = forwardRef<ListType, ListProps>(
       handleLongPress,
       onShowMenu,
       rowInfo,
+      showDivider,
+      numColumns,
+      visibleCount: currentList.length,
     }
     const renderItem = useCallback<NonNullable<FlatListType['renderItem']>>(({ item, index }) => {
       const d = renderDepsRef.current
+      // 行间分隔线：除最后一个可见整行外，其余行底部画细线（双列时按行折算，
+      // 与 Mylist/MusicList/List.tsx 保持同一公式）。
+      const rowNum = d.numColumns
+      const showDivider = d.showDivider &&
+        Math.floor(index / rowNum) !== Math.floor((d.visibleCount - 1) / rowNum)
       return (
         <ListItem
           item={item}
@@ -298,19 +315,21 @@ const List = forwardRef<ListType, ListProps>(
           rowInfo={d.rowInfo}
           isShowAlbumName={d.isShowAlbumName}
           isShowInterval={d.isShowInterval}
+          showDivider={showDivider}
         />
       )
     }, [])
     const getkey: FlatListType['keyExtractor'] = (item) => (item as { playHistoryId?: string }).playHistoryId ?? item.id
     const getItemLayout: FlatListType['getItemLayout'] = (data, index) => {
       const rowIndex = Math.floor(index / numColumns)
-      return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * rowIndex, index }
+      const length = getItemHeight(fontScale)
+      return { length, offset: length * rowIndex, index }
     }
 
     const refreshControl = useMemo(
       () => (
         <RefreshControl
-          colors={[theme['c-primary']]}
+          colors={[theme['c-primary']]} tintColor={theme['c-primary']}
           refreshing={status == 'refreshing'}
           onRefresh={onRefresh}
         />

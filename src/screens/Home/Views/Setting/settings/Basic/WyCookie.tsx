@@ -1,11 +1,10 @@
-import { memo, useEffect } from 'react'
-import { View } from 'react-native'
-import InputItem, { type InputItemProps } from '../../components/InputItem'
+import { memo, useCallback, useEffect } from 'react'
+import CookieManager from '@react-native-cookies/cookies'
 import { useI18n } from '@/lang'
 import { useSettingValue } from '@/store/setting/hook'
 import { updateSetting } from '@/core/common'
-import { createStyle, toast } from '@/utils/tools'
-import CookieManager from '@react-native-cookies/cookies'
+import { toast } from '@/utils/tools'
+import InputCard from './components/InputCard'
 
 
 const syncCookieToNative = async(cookie: string) => {
@@ -38,42 +37,30 @@ export default memo(() => {
   const t = useI18n()
   const cookie = useSettingValue('common.wy_cookie')
 
-  const setCookie = (val: string) => {
+  const handleChanged = useCallback((val: string) => {
     void syncCookieToNative(val).then(() => {
       updateSetting({ 'common.wy_cookie': val })
     })
-  }
-
-  const handleChanged: InputItemProps['onChanged'] = (text, callback) => {
-    callback(text)
-    setCookie(text)
-  }
+  }, [])
 
   useEffect(() => {
+    // 网页登录弹窗拿到 Cookie 后写回设置项
     const handleCookieSet = (cookie: string) => {
-      setCookie(cookie)
+      handleChanged(cookie)
     };
 
     (global.app_event as any).on('wy-cookie-set', handleCookieSet)
     return () => {
       (global.app_event as any).off('wy-cookie-set', handleCookieSet)
     }
-  }, [])
+  }, [handleChanged])
 
   return (
-    <View style={styles.content}>
-      <InputItem
-        value={cookie}
-        label={t('setting_basic_wy_cookie')}
-        onChanged={handleChanged}
-        placeholder={t('setting_basic_wy_cookie_placeholder')}
-      />
-    </View>
+    <InputCard
+      value={cookie}
+      label={t('setting_basic_wy_cookie')}
+      onChanged={handleChanged}
+      placeholder={t('setting_basic_wy_cookie_placeholder')}
+    />
   )
-})
-
-const styles = createStyle({
-  content: {
-    // marginTop: 10,
-  },
 })

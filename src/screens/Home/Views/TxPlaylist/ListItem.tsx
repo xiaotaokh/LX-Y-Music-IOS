@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: designSpacing.md,
-    marginHorizontal: designSpacing.md,
+    marginHorizontal: designSpacing.lg,
     marginBottom: designSpacing.sm,
     borderRadius: designRadius.md,
     overflow: 'hidden',

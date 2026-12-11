@@ -5,6 +5,7 @@ import Dialog, { type DialogType } from '@/components/common/Dialog'
 import { FlatList, ScrollView, TouchableOpacity, View, type FlatListProps as _FlatListProps } from 'react-native'
 import { scaleSizeH } from '@/utils/pixelRatio'
 import { useTheme } from '@/store/theme/hook'
+import { useFontSize } from '@/store/common/hook'
 import { Icon } from '@/components/common/Icon'
 import { useHorizontalMode, useUnmounted } from '@/utils/hooks'
 import { useI18n } from '@/lang'
@@ -20,7 +21,8 @@ import { addTempPlayList } from '@/core/player/tempPlayList'
 import { playNext } from '@/core/player/player'
 
 type FlatListProps = _FlatListProps<LX.Music.MusicInfoOnline>
-const ITEM_HEIGHT = scaleSizeH(56)
+// 行高随字体缩放设置动态计算（与 OnlineList 同一策略）
+const getRowHeight = (fontScale: number) => scaleSizeH(56) * fontScale
 
 
 const Tabs = <T extends LX.OnlineSource>({ list, source, onChangeSource }: {
@@ -78,9 +80,10 @@ const ListItem = memo(({ info, onPlay, onOpenDetail }: {
   onOpenDetail: (info: LX.Music.MusicInfoOnline) => void
 }) => {
   const theme = useTheme()
+  const fontScale = useFontSize()
 
   return (
-    <View style={{ ...styles.listItem, height: ITEM_HEIGHT }} onStartShouldSetResponder={() => true}>
+    <View style={{ ...styles.listItem, height: getRowHeight(fontScale) }} onStartShouldSetResponder={() => true}>
       <View style={styles.listItemInfo}>
         <Text color={theme['c-font']} size={14} numberOfLines={1}>{info.name}</Text>
         <View style={styles.listItemAlbum}>
@@ -137,9 +140,11 @@ const List = ({ source, lists, onPlay }: {
     return <ListItem info={item} onPlay={onPlay} onOpenDetail={openDetail} />
   }, [onPlay, openDetail])
   const getkey = useCallback<NonNullable<FlatListProps['keyExtractor']>>(item => item.id, [])
+  const fontScale = useFontSize()
   const getItemLayout = useCallback<NonNullable<FlatListProps['getItemLayout']>>((data, index) => {
-    return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index }
-  }, [])
+    const length = getRowHeight(fontScale)
+    return { length, offset: length * index, index }
+  }, [fontScale])
 
   return (
     <FlatList
@@ -216,7 +221,7 @@ const SourceDetail = ({ info, onConfirm, toggleSource }: { info: LX.Music.MusicI
         style={{ ...styles.button, backgroundColor: theme['c-button-background'] }}
         disabled={!toggleSource}
       >
-        <Text color="#333333" size={14}>确认</Text>
+        <Text color={theme['c-font']} size={14}>确认</Text>
       </Button>
     </View>
   ) : (
@@ -275,7 +280,7 @@ const SourceDetail = ({ info, onConfirm, toggleSource }: { info: LX.Music.MusicI
         style={{ ...styles.button, backgroundColor: theme['c-button-background'] }}
         disabled={!toggleSource || toggleSource.id == info.id}
       >
-        <Text color="#333333" size={14}>确认</Text>
+        <Text color={theme['c-font']} size={14}>确认</Text>
       </Button>
     </View>
   )

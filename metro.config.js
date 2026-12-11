@@ -6,8 +6,12 @@ const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config')
  *
  * @type {import('metro-config').MetroConfig}
  */
+const defaultConfig = getDefaultConfig(__dirname)
 const config = {
   resolver: {
+    // 内置自定义源脚本（src/resources/userApis/*.userapi）：作为静态资源打包，
+    // 运行时按文本读入「自定义源」列表，而不是被当成 JS 模块执行
+    assetExts: [...defaultConfig.resolver.assetExts, 'userapi'],
     extraNodeModules: {
       // crypto: require.resolve('react-native-quick-crypto'),
       // stream: require.resolve('stream-browserify'),

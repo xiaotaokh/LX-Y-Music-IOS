@@ -1,11 +1,9 @@
 import { memo, useCallback, useState, useEffect, useRef, useMemo } from 'react'
-import { View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
-import CheckBoxItem from '../../components/CheckBoxItem'
 import ConfirmAlert, { type ConfirmAlertType } from '@/components/common/ConfirmAlert'
 import Input from '@/components/common/Input'
 import { connectServer, disconnectServer, normalizeSyncHost } from '@/plugins/sync'
-import InputItem from '../../components/InputItem'
 import { getWIFIIPV4Address } from '@/utils/nativeModules/utils'
 import { createStyle, toast } from '@/utils/tools'
 import { useI18n } from '@/lang'
@@ -18,6 +16,9 @@ import { useStatus } from '@/store/sync/hook'
 import Text from '@/components/common/Text'
 import { designRadius, designSpacing } from '@/theme/DesignTokens'
 import { SYNC_CODE } from '@/plugins/sync/constants'
+import InputCard from '../Basic/components/InputCard'
+import SwitchRow from '../Basic/components/SwitchRow'
+import SettingsCard from '../Basic/components/SettingsCard'
 
 const HostInput = memo(
   ({
@@ -33,15 +34,23 @@ const HostInput = memo(
 
     // 显示也走规范化：旧版本存下来的 `Http://…` / 缺协议地址在这里被纠正成规范形态
     const hostAddress = useMemo(() => (host ? normalizeSyncHost(host) : ''), [host])
+    // 输入框的显示值由本组件持有：规范化结果（自动补 http:// 等）要能立刻回写到框内，
+    // 而 host 未变（normalized == host）时外部 value 不会刷新，故不能只依赖它。
+    const [text, setText] = useState(hostAddress)
 
-    const setHostAddress = useCallback(
-      (value: string, applyValue: (host: string) => void) => {
+    // 外部值变化（如从「历史地址」里选了一条）时跟随同步
+    useEffect(() => {
+      setText(hostAddress)
+    }, [hostAddress])
+
+    const handleChange = useCallback(
+      (value: string) => {
         // 规范化：自动补 http://、协议小写、全角标点转半角（详见 plugins/sync/client/utils.ts）
         const hostAddress = normalizeSyncHost(value)
         if (!hostAddress) {
           if (!value.trim()) {
             // 用户主动清空：跟着清掉已保存的地址
-            applyValue('')
+            setText('')
             if (host) setHost('')
           } else {
             // 不可用的输入保留在输入框里让用户改，而不是清空（旧行为会直接抹掉刚填的地址）
@@ -49,7 +58,7 @@ const HostInput = memo(
           }
           return
         }
-        applyValue(hostAddress)
+        setText(hostAddress)
         if (host == hostAddress) return
         setHost(hostAddress)
       },
@@ -57,11 +66,13 @@ const HostInput = memo(
     )
 
     return (
-      <InputItem
+      <InputCard
+        variant="row"
+        isLast
         editable={!disabled}
-        value={hostAddress}
+        value={text}
         label={t('setting_sync_host_label')}
-        onChanged={setHostAddress}
+        onChanged={handleChange}
         inputMode="url"
         // 地址是 ASCII：关掉首字母自动大写/自动纠错，否则 iOS 会把 http 写成 Http（旧解析大小写敏感，直接连不上）
         autoCapitalize="none"
@@ -197,22 +208,27 @@ export default memo(({ host, setHost }: { host: string, setHost: (host: string) 
 
   return (
     <>
-      <View style={styles.infoContent}>
-        <CheckBoxItem
-          check={isEnableSync}
-          label={t('setting_sync_enable')}
-          onChange={handleSetEnableSync}
-        />
-        <Text style={styles.textAddr} size={13}>
-          {t('setting_sync_address', { address })}
-        </Text>
-        <Text style={styles.text} size={13}>
-          {t('setting_sync_status', { status })}
-        </Text>
-      </View>
-      <View style={styles.inputContent}>
+      <SettingsCard title="同步服务">
+        <View style={styles.infoBlock}>
+          <SwitchRow
+            label={t('setting_sync_enable')}
+            value={isEnableSync}
+            onChange={handleSetEnableSync}
+          />
+          {/* 两行状态信息走 c-600（浅卡 4.29:1 / 深卡 5.60:1）；
+              旧的 c-font-label(=c-450) 在白卡上只有 2.78:1，13pt 看不清。
+              本块下方一条 hairline 与「同步服务地址」分隔。 */}
+          <View style={[styles.metaWrap, { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme['c-border-background'] }]}>
+            <Text style={styles.textAddr} size={13} color={theme['c-600']}>
+              {t('setting_sync_address', { address })}
+            </Text>
+            <Text size={13} color={theme['c-600']}>
+              {t('setting_sync_status', { status })}
+            </Text>
+          </View>
+        </View>
         <HostInput setHost={handleUpdateHost} host={host} disabled={isEnableSync} />
-      </View>
+      </SettingsCard>
       <ConfirmAlert onCancel={handleCancelSetCode} onConfirm={handleSetCode} ref={confirmAlertRef}>
         <View style={styles.authCodeContent}>
           <Text style={styles.authCodeLabel}>{t('setting_sync_code_label')}</Text>
@@ -229,17 +245,14 @@ export default memo(({ host, setHost }: { host: string, setHost: (host: string) 
 })
 
 const styles = createStyle({
-  infoContent: {
-    marginTop: designSpacing.xs,
+  infoBlock: {
+    paddingTop: designSpacing.sm,
+  },
+  metaWrap: {
+    paddingBottom: designSpacing.sm,
+    gap: 2,
   },
   textAddr: {
-    marginLeft: designSpacing.md,
-    marginTop: designSpacing.xs,
-  },
-  text: {
-    marginLeft: designSpacing.md,
-  },
-  inputContent: {
     marginTop: designSpacing.xs,
   },
   authCodeContent: {

@@ -1,11 +1,11 @@
-import ChoosePath, { type ChoosePathType } from '@/components/common/ChoosePath'
-import { LXM_FILE_EXT_RXP } from '@/config/constant'
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react'
 import { Platform } from 'react-native'
+import { LXM_FILE_EXT_RXP } from '@/config/constant'
+import ChoosePath, { type ChoosePathType } from '@/components/common/ChoosePath'
 import { selectFile, shareFile, temporaryDirectoryPath } from '@/utils/fs'
-import { handleExportList, handleExportListToFile, handleImportList } from './actions'
 import { toast } from '@/utils/tools'
 import { log } from '@/utils/log'
+import { handleExportList, handleExportListToFile, handleImportList } from './actions'
 
 export interface SelectInfo {
   // listInfo: LX.List.MyListInfo
@@ -42,7 +42,11 @@ export default forwardRef<ListImportExportType, {}>((props, ref) => {
       if (Platform.OS === 'ios') {
         void selectFile({ extTypes: LXM_FILE_EXT_RXP })
           .then((res) => {
+            // 选择器关闭后必须给出结果反馈：拿到文件 → 进入导入流程（内部有
+            // 「解析中 / 导入成功 / 导入失败」toast）；没拿到文件 → 明确提示失败，
+            // 避免出现「选完文件后什么都没发生」。
             if (res?.data) handleImportList(res.data)
+            else toast(global.i18n.t('setting_backup_part_import_list_tip_error'))
           })
           .catch((err: any) => {
             if (err?.code === 'picker_cancelled') return
@@ -91,7 +95,12 @@ export default forwardRef<ListImportExportType, {}>((props, ref) => {
         const tempFile = `${temporaryDirectoryPath}/lx_backup.lxmc`
         void handleExportListToFile(tempFile)
           .then(async() => shareFile(tempFile))
-          .then(() => { toast(global.i18n.t('setting_backup_part_export_list_tip_success')) })
+          .then((res) => {
+            // 原生在用户关闭分享面板后才 resolve：completed === false 表示用户
+            // 在面板中取消了分享，此时不提示「导出成功」；旧原生没有该字段，按成功处理。
+            if (res?.completed === false) return
+            toast(global.i18n.t('setting_backup_part_export_list_tip_success'))
+          })
           .catch((err: any) => {
             if (err?.code === 'file_not_found') {
               toast(global.i18n.t('setting_backup_part_export_list_tip_failed'))

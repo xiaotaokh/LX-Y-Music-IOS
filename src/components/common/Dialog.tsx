@@ -109,7 +109,7 @@ export default forwardRef<DialogType, DialogProps>(
         onHide={onHide}
         keyHide={keyHide}
         bgHide={bgHide}
-        bgColor="rgba(50,50,50,.3)"
+        bgColor="rgba(0,0,0,0.3)"
         ref={modalRef}
       >
         <View style={{ ...styles.centeredView, paddingBottom: keyboardShown ? keyboardHeight : 0 }} pointerEvents="box-none">

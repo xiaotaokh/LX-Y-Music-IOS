@@ -6,7 +6,7 @@ import Text from '@/components/common/Text'
 import { useTheme } from '@/store/theme/hook'
 import { createStyle, toast } from '@/utils/tools'
 import { dateFormat } from '@/utils/common'
-import { useStatusbarHeight } from '@/store/common/hook'
+import { useSafeAreaTop } from '@/store/common/hook'
 import { Icon } from '@/components/common/Icon'
 import { navigations } from '@/navigation'
 import { useIsWyAlbumSubscribed } from '@/store/user/hook'
@@ -23,7 +23,7 @@ interface Props {
 
 export default memo(({ albumInfo, componentId }: Props) => {
   const theme = useTheme()
-  const statusBarHeight = useStatusbarHeight()
+  const safeAreaTop = useSafeAreaTop()
   const isSubscribed = useIsWyAlbumSubscribed(albumInfo.id)
   const [isPreviewVisible, setPreviewVisible] = useState(false)
   const albumPic = albumInfo.picUrl || albumInfo.img
@@ -79,7 +79,7 @@ export default memo(({ albumInfo, componentId }: Props) => {
   ))
 
   return (
-    <View style={{ paddingTop: statusBarHeight }}>
+    <View style={{ paddingTop: safeAreaTop + designSpacing.xs }}>
       <View style={styles.headerContainer}>
         <TouchableOpacity activeOpacity={0.85} disabled={!albumPic} onPress={() => { setPreviewVisible(true) }}>
           <Image
@@ -118,13 +118,6 @@ export default memo(({ albumInfo, componentId }: Props) => {
 })
 
 const styles = createStyle({
-  backBtn: {
-    position: 'absolute',
-    top: 35,
-    left: 10,
-    zIndex: 10,
-    padding: 5,
-  },
   headerContainer: {
     paddingHorizontal: designSpacing.md,
     paddingTop: designSpacing.md,

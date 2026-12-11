@@ -6,6 +6,7 @@ import Text from '@/components/common/Text'
 import { scaleSizeW } from '@/utils/pixelRatio'
 import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
 import { useTheme } from '@/store/theme/hook'
+import { useI18n } from '@/lang'
 import Image from '@/components/common/Image'
 import { designRadius, designSpacing, designTypography } from '@/theme/DesignTokens'
 import { formatPlayCount } from '@/utils'
@@ -33,6 +34,7 @@ export default memo(({
   onPress,
 }: ListItemProps) => {
   const theme = useTheme()
+  const t = useI18n()
   const itemWidth = width - gap
   const playCount = formatCount(item.play_count)
 
@@ -64,7 +66,7 @@ export default memo(({
         />
         {showSource ? (
           <Text style={styles.sourceLabel} size={11} color="#FFFFFF">
-            {item.source.toUpperCase()}
+            {t(`source_${item.source}`)}
           </Text>
         ) : null}
         {playCount ? (

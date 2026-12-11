@@ -7,9 +7,9 @@ import { useHorizontalMode } from '@/utils/hooks'
 import wyApi from '@/utils/musicSdk/wy/dailyRec'
 import wy from '@/utils/musicSdk/wy/index'
 import Text from '@/components/common/Text'
-import ListItem from '../MyPlaylist/ListItem'
 import { useBottomOverlayInset } from '@/store/common/hook'
 import { getDailyRecPlaylistsCache, setDailyRecPlaylistsCache, clearDailyRecPlaylistsCache } from '@/core/cache'
+import ListItem from '../MyPlaylist/ListItem'
 
 // 模块级稳定引用：FlatList 的 renderItem / keyExtractor / columnWrapperStyle 一旦每次
 // 渲染新建，VirtualizedList 就会认为 props 变了，多做一轮 props 比对与单元格处理。
@@ -124,12 +124,13 @@ export default memo(({ header, onOpenDetail }: { header?: ReactElement, onOpenDe
         keyExtractor={keyExtractor}
         ListEmptyComponent={
           <View style={styles.emptyHint}>
-            <Text size={13} color={theme['c-500']}>{loading ? '加载中...' : '暂无歌单'}</Text>
+            <Text size={13} color={theme['c-650']}>{loading ? '加载中...' : '暂无歌单'}</Text>
           </View>
         }
         refreshControl={
           <RefreshControl
             colors={[theme['c-primary']]}
+            tintColor={theme['c-primary']}
             refreshing={refreshing}
             onRefresh={handleRefresh}
           />

@@ -11,22 +11,24 @@
  *      「第三方修改版」。
  *   R4 若在升级新版本时提示「签名不一致」，……有一方是「第三方修改版」。
  * 后续（用户要求，2026-10-19）：删除「原始发布地址只有 GitHub 和 QQ 群 1013518794……」
- * 与「QQ交流群：1013518794」，改为 Telegram 群组链接 https://t.me/YPlayerGroup。
+ * 与「QQ交流群：1013518794」，曾改为 Telegram 群组链接 https://t.me/YPlayerGroup。
+ * 再后续（用户要求）：Telegram 群组段落与「赞赏支持」一并从「关于」页移除，
+ * 故本契约不再要求保留 Telegram（见下方 KEPT_* 的历史说明）。
  * 删除范围仅限「关于」页（src/screens/Home/Views/Setting/settings/About.tsx）。
  * 另注：src/utils/tools.ts 里同主题的 cheatTip 启动弹窗在本仓早已短路停用
  * （const isRead = true; if (isRead) return），用户本次要求不涉及它，故本契约不守护它。
  *
  * 契约守护三件事（防两类回归）：
  *   A) 六条文案（拼平后）不得再出现在「关于」页 —— 防文案复活；
- *   B) 保留段落必须仍在（版本号 / 开源地址 / Telegram 群组 / 致谢 / 赞赏）——
+ *   B) 保留段落必须仍在（版本号 / 开源地址 / 致谢）——
  *      防「一刀切」把整页一起删空；
- *   C) 五个外链与赞赏图资源引用必须仍在 —— 删段落时不得连带删掉隔壁块的引用。
+ *   C) 外链引用必须仍在 —— 删段落时不得连带删掉隔壁块的引用。
  *
  * 为什么要把 JSX「拼平」再比对：这些句子在源码里被 <Text> 标签和换行切开
  * （例：「学习与\n研究」；「广告」两个字单独包在 <Text style={styles.boldText}> 里，
  * 与前后文字不在同一段字符串中），直接对源码做子串匹配会漏检。拼平
  * （剥注释 → 剥 JSX 标签 → 去大括号 → 去全部空白）之后，比对的就是用户实际
- * 看到的文字，且对「同一句话换个换行位置」这类无害改动不敏感（反例 C8 守护）。
+ * 看到的文字，且对「同一句话换个换行位置」这类无害改动不敏感（反例 C10 守护）。
  *
  * 运行：node scripts/sim-about-text.js
  * 退出码：全部通过 0，否则 1。
@@ -100,9 +102,8 @@ const KEPT_TEXT = [
   ['开源声明', '本软件(LX-YMusic)完全免费，代码已开源。开源地址：'],
   ['致谢标题', '致谢'],
   ['致谢说明', '本软件基于以下上游项目构建，在此致以诚挚的感谢：'],
-  ['Telegram 群组', 'Telegram群组：'],
-  ['赞赏标题', '赞赏支持'],
-  ['赞赏说明', '若你觉得本软件不错，欢迎赞赏支持开发者：'],
+  // Telegram 群组段落已按用户要求从「关于」页移除（见文件头历史说明），
+  // 不再列入保留文案；同理「赞赏支持」段落也已移除。
 ]
 
 // 必须保留的引用（源码原文匹配，不做拼平）
@@ -110,8 +111,6 @@ const KEPT_RESOURCES = [
   ['本项目仓库链接', 'https://github.com/1970905901/LX-Y-Music-IOS#readme'],
   ['上游 iOS 分支链接', 'https://github.com/Q-1515/lx-music-mobile/tree/ios-adaptation'],
   ['上游 debug 分支链接', 'https://github.com/WalnutBai/lx-lxwalnut-music-mobile/tree/main-debug'],
-  ['Telegram 群组链接', 'https://t.me/YPlayerGroup'],
-  ['赞赏二维码资源', 'reward-qrcode.jpg'],
 ]
 
 const checkAll = ({ about }) => {
@@ -140,7 +139,7 @@ const REAL = read(ABOUT)
 const realFlat = flatten(REAL)
 
 // 复现「加回一段文案」的变异：插在「致谢」块之前（字符串本身可任意换行，
-// 拼平后都应该等价，见反例 C8）
+// 拼平后都应该等价，见反例 C10）
 const ANCHOR = '      <View style={styles.part}>\n        <Text style={styles.boldText}>致谢</Text>'
 const reinsert = (src, text) => {
   if (!src.includes(ANCHOR)) throw new Error('变异锚点「致谢」块不存在，契约需同步更新')
@@ -150,9 +149,9 @@ const reinsert = (src, text) => {
 const models = [
   ['六条指定文案已从「关于」页删除（拼平后逐句复查）',
     REMOVED_TEXT.every(([, text]) => !realFlat.includes(text))],
-  ['「关于」页保留段落齐全（版本 / 开源 / Telegram 群组 / 致谢 / 赞赏）',
+  ['「关于」页保留段落齐全（版本 / 开源 / 致谢）',
     KEPT_TEXT.every(([, text]) => realFlat.includes(text))],
-  ['外链与赞赏二维码资源引用完好（删段落没有连带删隔壁块）',
+  ['外链引用完好（删段落没有连带删隔壁块）',
     KEPT_RESOURCES.every(([, text]) => REAL.includes(text))],
 ]
 
@@ -188,8 +187,6 @@ expectCaught('C3 把 R3「广告 / 引流」加回「关于」页', 'removed-tex
 expectCaught('C4 把 R4「签名不一致」加回「关于」页', 'removed-text', (src) => reinsert(src, REMOVED_TEXT[3][1]))
 expectCaught('C5 把「原始发布地址」加回「关于」页', 'removed-text', (src) => reinsert(src, REMOVED_TEXT[4][1]))
 expectCaught('C6 把「QQ 交流群」加回「关于」页', 'removed-text', (src) => reinsert(src, REMOVED_TEXT[5][1]))
-expectCaught('C7 误删 Telegram 群组链接', 'kept-resource', (src) => src.split('https://t.me/YPlayerGroup').join('https://example.com'))
-expectCaught('C8 误删赞赏二维码资源', 'kept-resource', (src) => src.replace('reward-qrcode.jpg', 'reward-qrcode.png'))
 expectCaught('C9 只删了「致谢」上游链接、留下空标题', 'kept-resource', (src) => src.replace('https://github.com/Q-1515/lx-music-mobile/tree/ios-adaptation', 'https://example.com'))
 expectCaught('C10 文案换个换行位置加回（拼平后仍应命中）', 'removed-text',
   (src) => reinsert(src, '本项目没有微信公众号之类的所谓「官方账号」，\n          也未在小米、华为、vivo 等应用商店发布同名应用，谨防被骗！'))
@@ -221,5 +218,5 @@ if (violations.length || failedModels.length || missed.length || falsePositives.
   console.error('FAIL  「关于」页文案删除契约未通过：违例 ' + violations.length + ' 项、模型失败 ' + failedModels.length + ' 例、反例漏检 ' + missed.length + ' 例、误报 ' + falsePositives.length + ' 例')
   process.exit(1)
 }
-console.log('PASS  「关于」页防骗 / 发布渠道文案已删除，Telegram 群组链接与保留段落完好（规则 ' + (REMOVED_TEXT.length + KEPT_TEXT.length + KEPT_RESOURCES.length) + ' 条 + 行为模型 ' + models.length + ' 例 + 反例 ' + counterExamples.length + ' 例 + 反向对照 ' + negativeControls.length + ' 例）')
+console.log('PASS  「关于」页防骗 / 发布渠道文案已删除，三个外链与保留段落完好（规则 ' + (REMOVED_TEXT.length + KEPT_TEXT.length + KEPT_RESOURCES.length) + ' 条 + 行为模型 ' + models.length + ' 例 + 反例 ' + counterExamples.length + ' 例 + 反向对照 ' + negativeControls.length + ' 例）')
 process.exit(0)

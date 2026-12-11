@@ -34,6 +34,10 @@ const PAGE_OWNED_HEADER_IDS = new Set([
   'nav_my_playlist',
   'nav_tx_playlist',
   'nav_kg_playlist',
+  'nav_followed_artists',
+  'nav_subscribed_albums',
+  'nav_webdav',
+  'nav_local_download',
 ])
 
 export default ({ componentId }: { componentId: string }) => {

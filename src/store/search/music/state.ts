@@ -53,6 +53,7 @@ for (const source of music.sources) {
   }
   state.maxPages[source.id as LX.OnlineSource] = 0
 }
-state.sources.push('all')
+// 聚合置顶（需求：搜索平台的聚合排在第一）
+state.sources.unshift('all')
 
 export default state

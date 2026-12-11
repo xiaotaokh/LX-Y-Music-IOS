@@ -13,7 +13,7 @@ import playerState from '@/store/player/state'
 import { getListPosition, getListPrevSelectId, saveListPosition } from '@/utils/data'
 // import { useMusicList } from '@/store/list/hook'
 import { getListMusics } from '@/core/list'
-import ListItem, { ITEM_HEIGHT } from './ListItem'
+import ListItem, { getItemHeight } from './ListItem'
 import { filterListMusic } from './listFilter'
 import { createStyle, getRowInfo } from '@/utils/tools'
 import { useHorizontalMode } from '@/utils/hooks'
@@ -22,7 +22,7 @@ import type { Position } from './ListMenu'
 import type { SelectMode } from './MultipleModeBar'
 import { useActiveListId } from '@/store/list/hook'
 import { useSettingValue } from '@/store/setting/hook'
-import { useBottomOverlayInset } from '@/store/common/hook'
+import { useBottomOverlayInset, useFontSize } from '@/store/common/hook'
 import { usePhantomScrollGuard } from '@/utils/hooks/usePhantomScrollGuard'
 import Text from '@/components/common/Text'
 import { useI18n } from '@/lang'
@@ -383,6 +383,8 @@ const List = forwardRef<ListType, ListProps>(
       // 过滤时：可见行下标 → 原列表下标（行号 / 播放 / 高亮用）
       filterOriginalById: filterState?.originalById ?? null,
       playingId: playerState.playMusicInfo.musicInfo?.id ?? '',
+      // 可见行总数：行间分隔线判断末行（末行不画线）
+      visibleCount: visibleList.length,
     })
     renderDepsRef.current = {
       activeIndex,
@@ -397,14 +399,20 @@ const List = forwardRef<ListType, ListProps>(
       showCover,
       filterOriginalById: filterState?.originalById ?? null,
       playingId: playerState.playMusicInfo.musicInfo?.id ?? '',
+      visibleCount: visibleList.length,
     }
     // 底部悬浮层（迷你播放器 + 底部 Tab + 安全区）统一避让高度
     const bottomInset = useBottomOverlayInset()
+    // 行高随字体缩放设置联动（与 ListItem.getHeight / OnlineList 同一策略）
+    const fontScale = useFontSize()
     const renderItem = useCallback<NonNullable<FlatListType['renderItem']>>(({ item, index }) => {
       const d = renderDepsRef.current
       // 就地过滤时 FlatList 给的是「可见行」下标；行号、播放、播放态高亮都要用
       // 原列表下标，这里换算（未过滤时映射表为 null，等价于原样透传）。
       const itemIndex = d.filterOriginalById?.get(item.id) ?? index
+      // 行间分隔线：除最后一个可见行（双列时最后一整行）外，其余行底部画全宽细线
+      const rowNum = d.rowInfo.rowNum ?? 1
+      const showDivider = Math.floor(index / rowNum) !== Math.floor((d.visibleCount - 1) / rowNum)
       if (item.source === 'wy') {
         return (
           <OnlineListItem
@@ -421,6 +429,7 @@ const List = forwardRef<ListType, ListProps>(
             listId='dailyrec_wy'
             showSource={d.isShowSource}
             showCover={d.showCover}
+            showDivider={showDivider}
           />
         )
       } else {
@@ -438,6 +447,7 @@ const List = forwardRef<ListType, ListProps>(
             isShowAlbumName={d.isShowAlbumName}
             isShowInterval={d.isShowInterval}
             showCover={d.showCover}
+            showDivider={showDivider}
           />
         )
       }
@@ -449,7 +459,8 @@ const List = forwardRef<ListType, ListProps>(
     // 与 OnlineList/List.tsx 的同名实现保持同一公式。
     const getItemLayout: FlatListType['getItemLayout'] = (data, index) => {
       const rowIndex = Math.floor(index / numColumns)
-      return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * rowIndex, index }
+      const length = getItemHeight(fontScale)
+      return { length, offset: length * rowIndex, index }
     }
 
     return (

@@ -12,6 +12,7 @@ import { createStyle } from '@/utils/tools'
 import Text from '@/components/common/Text'
 import { useBottomOverlayInset } from '@/store/common/hook'
 import { useSettingValue } from '@/store/setting/hook'
+import { designSpacing } from '@/theme/DesignTokens'
 
 type FlatListType = FlatListProps<ListInfoItem>
 
@@ -74,7 +75,7 @@ export default forwardRef<ListType, ListProps>(({ header, onRefresh, onLoadMore,
   const refreshControl = useMemo(
     () => (
       <RefreshControl
-        colors={[theme['c-primary']]}
+        colors={[theme['c-primary']]} tintColor={theme['c-primary']}
         // progressBackgroundColor={theme.primary}
         refreshing={status == 'refreshing'}
         onRefresh={onRefresh}
@@ -131,7 +132,7 @@ export default forwardRef<ListType, ListProps>(({ header, onRefresh, onLoadMore,
   const rowInfo = useMemo(() => {
     // FlatList 框架自带左右 10pt 内边距，列宽必须按扣除后的可用宽度计算，
     // 否则每列比实际槽位宽，相邻列会盖住标题末尾的字
-    const available = width - 20
+    const available = width - designSpacing.lg * 2
     const minWidth = isHorizontal ? MIN_WIDTH_LANDSCAPE : MIN_WIDTH_PORTRAIT
     let w = available - GAP
     let n = available / (minWidth + GAP)
@@ -236,11 +237,11 @@ const styles = createStyle({
   },
   list: {
     flex: 1,
-    paddingLeft: 10,
-    paddingRight: 10,
+    paddingLeft: designSpacing.lg,
+    paddingRight: designSpacing.lg,
   },
   footer: {
     textAlign: 'center',
-    padding: 10,
+    padding: designSpacing.sm,
   },
 })

@@ -31,7 +31,7 @@ const NOOP = () => {}
 const ListItem = ({ item, onPress }: { item: PlaylistInfo, onPress: () => void }) => {
   const theme = useTheme()
   return (
-    <TouchableOpacity style={styles.item} onPress={onPress}>
+    <TouchableOpacity style={[styles.item, { borderBottomColor: theme['c-border-background'] }]} onPress={onPress}>
       <Image source={{ uri: item.picurl }} style={styles.cover} />
       <View style={styles.info}>
         <Text style={styles.title} color={theme['c-font']} numberOfLines={1}>
@@ -112,7 +112,7 @@ export default memo(({ header, onOpenDetail }: Props) => {
         renderItem={renderItem}
         keyExtractor={keyExtractor}
         refreshControl={
-          <RefreshControl colors={[theme['c-primary']]} refreshing={loading} onRefresh={handleRefresh} />
+          <RefreshControl colors={[theme['c-primary']]} tintColor={theme['c-primary']} refreshing={loading} onRefresh={handleRefresh} />
         }
       />
     </View>
@@ -131,7 +131,6 @@ const styles = createStyle({
     flexDirection: 'row',
     padding: 15,
     borderBottomWidth: 0.5,
-    borderBottomColor: 'rgba(0,0,0,0.05)',
     alignItems: 'center',
   },
   cover: {

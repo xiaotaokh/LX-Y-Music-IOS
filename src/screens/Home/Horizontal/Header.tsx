@@ -6,7 +6,6 @@ import { useI18n } from '@/lang'
 import { createStyle } from '@/utils/tools'
 import Text from '@/components/common/Text'
 import StatusBar from '@/components/common/StatusBar'
-import { useSettingValue } from '@/store/setting/hook'
 import { scaleSizeH } from '@/utils/pixelRatio'
 import { HEADER_HEIGHT as _HEADER_HEIGHT } from '@/config/constant'
 import SearchTypeSelector from '@/screens/Home/Views/Search/SearchTypeSelector'
@@ -18,7 +17,7 @@ const HEADER_HEIGHT = _HEADER_HEIGHT * 0.8
 //   const id = useNavActiveId()
 //   const t = useI18n()
 
-//   return <Text style={styles.leftTitle} size={18}>{t(id)}</Text>
+//   return <Text style={styles.leftTitle} size={20}>{t(id)}</Text>
 // }
 const LeftHeader = () => {
   const id = useNavActiveId()
@@ -34,45 +33,12 @@ const LeftHeader = () => {
       }}
     >
       <View style={styles.left}>
-        <Text style={styles.leftTitle} size={18}>
+        <Text style={styles.leftTitle} size={20}>
           {t(id)}
         </Text>
       </View>
       {isSearchPage ? <SearchTypeSelector /> : null}
 
-      {/* <TouchableOpacity style={styles.btn} onPress={openSetting}>
-        <Icon style={{ ...styles.btnText, color: theme['c-font'] }} name="setting" size={styles.btnText.fontSize} />
-      </TouchableOpacity> */}
-    </View>
-  )
-}
-
-// const RightTitle = () => {
-//   const id = useNavActiveId()
-//   const t = useI18n()
-
-//   return <Text style={styles.rightTitle} size={18}>{t(id)}</Text>
-// }
-const RightHeader = () => {
-  const t = useI18n()
-  const id = useNavActiveId()
-  const statusBarHeight = useStatusbarHeight()
-  const isSearchPage = id === 'nav_search'
-
-  return (
-    <View
-      style={{
-        ...styles.container,
-        height: scaleSizeH(HEADER_HEIGHT) + statusBarHeight,
-        paddingTop: statusBarHeight,
-      }}
-    >
-      <View style={styles.left}>
-        <Text style={styles.rightTitle} size={18}>
-          {t(id)}
-        </Text>
-      </View>
-      {isSearchPage ? <SearchTypeSelector /> : null}
       {/* <TouchableOpacity style={styles.btn} onPress={openSetting}>
         <Icon style={{ ...styles.btnText, color: theme['c-font'] }} name="setting" size={styles.btnText.fontSize} />
       </TouchableOpacity> */}
@@ -81,12 +47,10 @@ const RightHeader = () => {
 }
 
 const Header = () => {
-  const drawerLayoutPosition = useSettingValue('common.drawerLayoutPosition')
-
   return (
     <>
       <StatusBar />
-      {drawerLayoutPosition == 'left' ? <LeftHeader /> : <RightHeader />}
+      <LeftHeader />
     </>
   )
 }
@@ -125,10 +89,6 @@ const styles = createStyle({
   },
   leftTitle: {
     paddingLeft: 10,
-    paddingRight: 16,
-  },
-  rightTitle: {
-    paddingLeft: 16,
     paddingRight: 16,
   },
 })

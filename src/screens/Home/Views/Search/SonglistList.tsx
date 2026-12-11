@@ -29,6 +29,11 @@ export default forwardRef<MusicListType, SonglistListProps>(({ header, onOpenDet
     () => ({
       async loadList(text, source) {
         // const listDetailInfo = searchSonglistState.listDetailInfo
+        // 与 MusicList 同理：缓存命中分支也必须记录 searchInfoRef，
+        // 否则组件重挂载（切换二级分类再切回）走缓存恢复后，
+        // 下拉刷新会用空词发起搜索 → 空列表 + maxPage 误判 →「到底啦」
+        searchInfoRef.current.text = text
+        searchInfoRef.current.source = source
         listRef.current?.setList([], source == 'all')
         if (
           searchSonglistState.searchText == text &&
@@ -44,8 +49,6 @@ export default forwardRef<MusicListType, SonglistListProps>(({ header, onOpenDet
         } else {
           listRef.current?.setStatus('loading')
           const page = 1
-          searchInfoRef.current.text = text
-          searchInfoRef.current.source = source
           return search(text, page, source)
             .then((list) => {
               // const result = setListInfo(listDetail, id, page)

@@ -25,8 +25,9 @@ const EmptyPic = memo(({ style, nativeID }: { style: ImageProps['style'], native
 
   return (
     <View style={StyleSheet.compose({ ...styles.emptyPic, backgroundColor: theme['c-primary-light-900-alpha-200'], gap: size * 0.1 }, style)} onLayout={onLayout} nativeID={nativeID}>
-      <NativeText style={{ fontSize: size, color: theme['c-primary-light-400-alpha-200'] }}>L</NativeText>
-      <NativeText style={{ fontSize: size, color: theme['c-primary-light-400-alpha-200'], paddingLeft: 2 }}>X</NativeText>
+      {/* 占位字色用主色（原 c-primary-light-400-alpha-200 在白色/磨砂胶囊上几乎不可见） */}
+      <NativeText style={{ fontSize: size, color: theme['c-primary'] }}>L</NativeText>
+      <NativeText style={{ fontSize: size, color: theme['c-primary'], paddingLeft: 2 }}>X</NativeText>
     </View>
   )
 })

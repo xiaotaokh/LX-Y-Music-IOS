@@ -1,8 +1,7 @@
 import { memo, useState, useCallback, useEffect, useRef, useMemo } from 'react'
-import { View, StyleSheet, TextInput, Clipboard, TouchableOpacity, Animated } from 'react-native'
+import { View, StyleSheet, TextInput, Clipboard, TouchableOpacity, Animated, Image } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import Text from '@/components/common/Text'
-import Button from '../../components/Button'
 import CheckBox from '@/components/common/CheckBox'
 import { useI18n } from '@/lang'
 import { useTheme } from '@/store/theme/hook'
@@ -14,10 +13,20 @@ import { getMusicUrl } from '@/core/music/online'
 import { clearMusicUrl, storageDataPrefix } from '@/utils/data'
 import { toast } from '@/utils/tools'
 import LogConfirmAlert, { type LogConfirmAlertType } from '@/components/common/LogConfirmAlert'
+import SettingsCard from './components/SettingsCard'
 import { SvgIcon } from '@/components/common/SvgIcon'
 import settingAction from '@/store/setting/action'
 import { useStatus } from '@/store/userApi'
 import { designRadius, designSpacing, designTypography } from '@/theme/DesignTokens'
+
+// 平台官方 App 图标（与搜索页 / 推荐页平台胶囊同一套资源）
+const PLATFORM_ICONS: Record<string, ReturnType<typeof require>> = {
+  kw: require('@/resources/images/platforms/kw.jpg'),
+  kg: require('@/resources/images/platforms/kg.jpg'),
+  tx: require('@/resources/images/platforms/tx.jpg'),
+  wy: require('@/resources/images/platforms/wy.jpg'),
+  mg: require('@/resources/images/platforms/mg.jpg'),
+}
 
 const sources = [
   { id: 'kw', name: '酷我' },
@@ -161,7 +170,6 @@ const saveSettings = async(settings: TestSettings) => {
 export default memo(() => {
   const t = useI18n()
   const theme = useTheme()
-  const subContainerOpacity = useSettingValue('theme.subContainerOpacity')
   const apiStatus = useStatus() // 监听API状态变化，触发重新渲染
   const [isTesting, setIsTesting] = useState(false)
 
@@ -1342,8 +1350,8 @@ export default memo(() => {
   const statusTextMap: Record<TestResult['status'], string> = {
     pending: '等待测试',
     testing: '测试中...',
-    success: '[OK]',
-    failed: '[FAIL]',
+    success: '成功',
+    failed: '失败',
   }
 
   if (!isLoaded) {
@@ -1351,172 +1359,126 @@ export default memo(() => {
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: `rgba(255, 255, 255, ${subContainerOpacity / 100})` }]}>
-      <TouchableOpacity
-        style={styles.titleRow}
-        onPress={() => {
-          const newExpanded = !expanded
-          setExpanded(newExpanded)
-          const newStatus = { ...expandedStatus, setting_basic_source_test: newExpanded }
-          settingAction.updateSetting({ 'common.sectionExpandedStatus': newStatus })
-        }}
-        activeOpacity={0.7}
-      >
-        <Text style={[styles.title, { color: theme['c-font'] }]}>
-          {t('setting_basic_source_test_title')}
-        </Text>
-        <View style={styles.iconContainer}>
-          <Animated.View style={{ transform: [{ rotate: rotateInterpolate }] }}>
-            <SvgIcon
-              name="collapse"
-              size={16}
-              color={theme['c-font-label']}
-            />
-          </Animated.View>
-        </View>
-      </TouchableOpacity>
+    <SettingsCard
+      header={(
+        <TouchableOpacity
+          style={[styles.titleRow, { borderBottomColor: theme['c-border-background'] }, expanded ? styles.titleRowExpanded : null]}
+          onPress={() => {
+            const newExpanded = !expanded
+            setExpanded(newExpanded)
+            const newStatus = { ...expandedStatus, setting_basic_source_test: newExpanded }
+            settingAction.updateSetting({ 'common.sectionExpandedStatus': newStatus })
+          }}
+          activeOpacity={0.7}
+        >
+          <Text size={15} style={styles.title} color={theme['c-font']}>
+            {t('setting_basic_source_test_title')}
+          </Text>
+          <View style={styles.titleRight}>
+            <Animated.View style={{ transform: [{ rotate: rotateInterpolate }] }}>
+              <SvgIcon
+                name="collapse"
+                size={16}
+                color={theme['c-font-label']}
+              />
+            </Animated.View>
+          </View>
+        </TouchableOpacity>
+      )}
+    >
 
       {expanded && (
         <>
       <View style={styles.keywordsSection}>
-        <Text style={[styles.sectionTitle, { color: theme['c-font-label'] }]}>
-          各平台搜索关键词
-        </Text>
         {sources.map(source => (
           <View key={source.id} style={styles.keywordRow}>
-            <Text style={[styles.sourceLabel, { color: theme['c-font'] }]}>
-              {source.name}
-            </Text>
-            <View style={styles.keywordContainer}>
-              <TextInput
-                style={[styles.keywordInput, { color: theme['c-font'], backgroundColor: (theme as any)['c-background'] }]}
-                placeholder={`输入${source.name}搜索词`}
-                placeholderTextColor={theme['c-font-label']}
-                value={keywords[source.id as keyof SourceKeywords]}
-                onChangeText={(value) => { handleKeywordChange(source.id, value) }}
-                editable={!isTesting}
-                clearButtonMode="while-editing"
-              />
+            <View style={[styles.sourceTag, { borderColor: theme['c-border-background'] }]}>
+              <Image source={PLATFORM_ICONS[source.id]} style={styles.sourceLogo} />
+              <Text size={13} color={theme['c-font']}>
+                {source.name}
+              </Text>
             </View>
-            <View style={styles.singleTestBtnContainer}>
-              <Button
-                onPress={async() => handleTestSingleSource(source)}
-                disabled={testingSourceId === source.id || !keywords[source.id as keyof SourceKeywords].trim()}
-                ripple={{ borderless: true, radius: 20 }}
-                style={[
-                  { ...styles.singleTestBtn, backgroundColor: theme['c-primary'] },
-                  testingSourceId === source.id && styles.singleTestBtnDisabled,
-                ]}
-              >
-                测试
-              </Button>
-            </View>
+            <TextInput
+              style={[styles.keywordInput, { color: theme['c-font'], borderColor: theme['c-border-background'] }]}
+              placeholder={`输入${source.name}搜索词`}
+              placeholderTextColor={theme['c-font-label']}
+              value={keywords[source.id as keyof SourceKeywords]}
+              onChangeText={(value) => { handleKeywordChange(source.id, value) }}
+              editable={!isTesting}
+              clearButtonMode="while-editing"
+            />
+            <TouchableOpacity
+              style={[
+                styles.testBtn,
+                { borderColor: theme['c-border-background'] },
+                testingSourceId === source.id || !keywords[source.id as keyof SourceKeywords].trim() ? styles.btnDisabled : null,
+              ]}
+              disabled={testingSourceId === source.id || !keywords[source.id as keyof SourceKeywords].trim()}
+              onPress={async() => handleTestSingleSource(source)}
+              accessibilityRole="button"
+            >
+              <Text size={13} style={styles.testBtnLabel} color={theme['c-font']}>测试</Text>
+            </TouchableOpacity>
           </View>
         ))}
       </View>
 
       <View style={styles.buttonRow}>
-        <Button
+        <View style={styles.buttonGroup}>
+        <TouchableOpacity
           onPress={handleTest}
           disabled={isTesting || !Object.values(keywords).some(k => k.trim())}
-          ripple={{ borderless: true, radius: 22 }}
-          style={[{ ...styles.startTestBtn, backgroundColor: theme['c-primary'] }, isTesting && styles.disabledBtn]}
+          style={[
+            styles.actionBtn,
+            { backgroundColor: theme['c-primary'] },
+            isTesting || !Object.values(keywords).some(k => k.trim()) ? styles.btnDisabled : null,
+          ]}
+          accessibilityRole="button"
         >
-          开始测试
-        </Button>
-        <Button
+          <Text size={13} style={styles.actionLabel} color={theme['c-primary-light-1000']}>开始测试</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
           onPress={handleStop}
           disabled={!isTesting}
-          ripple={{ borderless: true, radius: 22 }}
-          style={[{ ...styles.stopTestBtn, backgroundColor: '#E74C3C' }, !isTesting && styles.disabledBtn]}
+          style={[
+            styles.actionBtn,
+            { backgroundColor: 'rgba(231, 76, 60, 0.12)' },
+            !isTesting ? styles.btnDisabled : null,
+          ]}
+          accessibilityRole="button"
         >
-          终止测试
-        </Button>
-        <Button
+          <Text size={13} style={styles.actionLabel} color="#E74C3C">终止测试</Text>
+        </TouchableOpacity>
+        </View>
+        <View style={styles.buttonGroup}>
+        <TouchableOpacity
           onPress={() => faqModalRef.current?.setVisible(true)}
-          ripple={{ borderless: true, radius: 18 }}
-          style={{ ...styles.logBtn, backgroundColor: theme['c-button-background'] }}
+          style={[styles.actionBtn, styles.actionBtnOutline, { borderColor: theme['c-border-background'] }]}
+          accessibilityRole="button"
         >
-          常见问题
-        </Button>
+          <Text size={13} style={styles.actionLabel} color={theme['c-font']}>常见问题</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={openLogModal}
+          style={[styles.actionBtn, styles.actionBtnOutline, { borderColor: theme['c-border-background'] }]}
+          accessibilityRole="button"
+        >
+          <Text size={13} style={styles.actionLabel} color={theme['c-font']}>测试日志</Text>
+        </TouchableOpacity>
+        </View>
       </View>
 
-      <Text style={[styles.desc, { color: theme['c-font-label'], fontSize: 12 }]}>
+      <Text size={12} style={[styles.desc, { color: theme['c-font-label'] }]}>
         当前音源支持平台: {supportedSourcesText}
       </Text>
-
-      <View style={styles.settingsRow}>
-        <Text style={{ ...styles.settingsLabel, color: theme['c-font-label'] }}>
-          测试超时(秒):
-        </Text>
-        <TextInput
-          style={[styles.settingsInput, { color: theme['c-font'], backgroundColor: (theme as any)['c-background'] }]}
-          placeholder="20"
-          placeholderTextColor={theme['c-font-label']}
-          value={testTimeoutSeconds}
-          onChangeText={handleNumericChange(setTestTimeoutSeconds)}
-          keyboardType="number-pad"
-          maxLength={5}
-          editable={!isTesting}
-          />
-      </View>
-
-      <View style={styles.settingsRow}>
-        <Text style={{ ...styles.settingsLabel, color: theme['c-font-label'] }}>
-          音质测试超时(秒):
-        </Text>
-        <TextInput
-          style={[styles.settingsInput, { color: theme['c-font'], backgroundColor: (theme as any)['c-background'] }]}
-          placeholder="5"
-          placeholderTextColor={theme['c-font-label']}
-          value={qualityTimeoutSeconds}
-          onChangeText={handleNumericChange(setQualityTimeoutSeconds)}
-          keyboardType="number-pad"
-          maxLength={5}
-          editable={!isTesting}
-          />
-      </View>
-
-      <View style={styles.settingsRow}>
-        <Text style={{ ...styles.settingsLabel, color: theme['c-font-label'] }}>
-          平台测试间隔(秒):
-        </Text>
-        <TextInput
-          style={[styles.settingsInput, { color: theme['c-font'], backgroundColor: (theme as any)['c-background'] }]}
-          placeholder="0"
-          placeholderTextColor={theme['c-font-label']}
-          value={intervalSeconds}
-          onChangeText={handleNumericChange(setIntervalSeconds)}
-          keyboardType="number-pad"
-          maxLength={5}
-          editable={!isTesting}
-          />
-      </View>
-
-      <View style={styles.settingsRow}>
-        <Text style={{ ...styles.settingsLabel, color: theme['c-font-label'] }}>
-          音质测试间隔(秒):
-        </Text>
-        <TextInput
-          style={[styles.settingsInput, { color: theme['c-font'], backgroundColor: (theme as any)['c-background'] }]}
-          placeholder="0"
-          placeholderTextColor={theme['c-font-label']}
-          value={qualityIntervalSeconds}
-          onChangeText={handleNumericChange(setQualityIntervalSeconds)}
-          keyboardType="number-pad"
-          maxLength={5}
-          editable={!isTesting}
-          />
-      </View>
 
       <View style={styles.checkboxRow}>
         <CheckBox
           check={showErrors}
           onChange={setShowErrors}
           label="显示警告"
-          // 与「显示降级」「测试日志」挤在同一行：标签保持单行（放不下时整行换行，
-          // 而不是把「显示警告」折成两行——用户反馈「文字横着排列更好看」）
           labelNumberOfLines={1}
+          variant="plain"
           disabled={isTesting}
           size={0.8}
         />
@@ -1525,30 +1487,84 @@ export default memo(() => {
           onChange={setShowDowngrades}
           label="显示降级"
           labelNumberOfLines={1}
+          variant="plain"
           disabled={isTesting}
           size={0.8}
         />
-        <Button
-          onPress={openLogModal}
-          ripple={{ borderless: true, radius: 18 }}
-          style={{ ...styles.logBtn, backgroundColor: theme['c-button-background'] }}
-        >
-          测试日志
-        </Button>
+      </View>
+
+      <View style={styles.settingsGrid}>
+        <View style={styles.settingsGridRow}>
+          <View style={styles.settingsCell}>
+            <Text size={12} color={theme['c-font-label']}>测试超时（秒）</Text>
+            <TextInput
+              style={[styles.settingsInput, { color: theme['c-font'], borderColor: theme['c-border-background'] }]}
+              placeholder="20"
+              placeholderTextColor={theme['c-font-label']}
+              value={testTimeoutSeconds}
+              onChangeText={handleNumericChange(setTestTimeoutSeconds)}
+              keyboardType="number-pad"
+              maxLength={5}
+              editable={!isTesting}
+            />
+          </View>
+          <View style={styles.settingsCell}>
+            <Text size={12} color={theme['c-font-label']}>音质测试超时（秒）</Text>
+            <TextInput
+              style={[styles.settingsInput, { color: theme['c-font'], borderColor: theme['c-border-background'] }]}
+              placeholder="5"
+              placeholderTextColor={theme['c-font-label']}
+              value={qualityTimeoutSeconds}
+              onChangeText={handleNumericChange(setQualityTimeoutSeconds)}
+              keyboardType="number-pad"
+              maxLength={5}
+              editable={!isTesting}
+            />
+          </View>
+        </View>
+        <View style={styles.settingsGridRow}>
+          <View style={styles.settingsCell}>
+            <Text size={12} color={theme['c-font-label']}>平台测试间隔（秒）</Text>
+            <TextInput
+              style={[styles.settingsInput, { color: theme['c-font'], borderColor: theme['c-border-background'] }]}
+              placeholder="0"
+              placeholderTextColor={theme['c-font-label']}
+              value={intervalSeconds}
+              onChangeText={handleNumericChange(setIntervalSeconds)}
+              keyboardType="number-pad"
+              maxLength={5}
+              editable={!isTesting}
+            />
+          </View>
+          <View style={styles.settingsCell}>
+            <Text size={12} color={theme['c-font-label']}>音质测试间隔（秒）</Text>
+            <TextInput
+              style={[styles.settingsInput, { color: theme['c-font'], borderColor: theme['c-border-background'] }]}
+              placeholder="0"
+              placeholderTextColor={theme['c-font-label']}
+              value={qualityIntervalSeconds}
+              onChangeText={handleNumericChange(setQualityIntervalSeconds)}
+              keyboardType="number-pad"
+              maxLength={5}
+              editable={!isTesting}
+            />
+          </View>
+        </View>
       </View>
 
       {results.length > 0 && (
         <View style={styles.resultSection}>
           <View style={styles.resultHeaderRow}>
-            <Text style={[styles.sectionTitle, { color: theme['c-font-label'] }]}>
+            <Text size={14} style={styles.resultTitle} color={theme['c-font']}>
               {t('setting_basic_source_test_result_title')}
             </Text>
-            <Button
+            <TouchableOpacity
               onPress={() => { setResults([]) }}
-              style={styles.clearResultBtn}
+              style={[styles.clearResultBtn, { borderColor: theme['c-border-background'] }]}
+              accessibilityRole="button"
             >
-              清空
-            </Button>
+              <Text size={13} style={styles.clearResultLabel} color={theme['c-font']}>清空</Text>
+            </TouchableOpacity>
           </View>
           {isTesting && (
             <Text style={[styles.elapsedTimeText, { color: theme['c-font-label'] }]}>
@@ -1556,8 +1572,11 @@ export default memo(() => {
             </Text>
           )}
           <View style={styles.resultList}>
-            {results.map((result) => (
-              <View key={result.source} style={styles.resultItem}>
+            {results.map((result, index) => (
+              <View
+                key={result.source}
+                style={[styles.resultItem, index > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme['c-border-background'] } : null]}
+              >
                 <View style={styles.resultHeader}>
                   <Text style={[styles.resultName, { color: theme['c-font'] }]}>
                     {result.name}
@@ -1725,164 +1744,141 @@ export default memo(() => {
       </LogConfirmAlert>
         </>
       )}
-    </View>
+    </SettingsCard>
   )
 })
 
 const styles = StyleSheet.create({
-  container: {
-    marginTop: designSpacing.md,
-    padding: designSpacing.md,
-    borderRadius: designRadius.md,
-  },
   titleRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 6,
+    justifyContent: 'space-between',
+    paddingHorizontal: designSpacing.md,
+    paddingVertical: designSpacing.sm,
+  },
+  // 展开时卡头下方一条通栏细分隔线
+  titleRowExpanded: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   title: {
-    fontSize: designTypography.title,
-    fontWeight: '600',
     letterSpacing: 0.3,
     flex: 1,
+    fontWeight: '700',
   },
-  iconContainer: {
-    paddingHorizontal: 8,
+  titleRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   desc: {
-    fontSize: designTypography.caption,
-    opacity: 0.6,
-    marginBottom: 16,
+    marginTop: designSpacing.sm,
     lineHeight: 18,
   },
   keywordsSection: {
-    marginBottom: designSpacing.md,
-  },
-  sectionTitle: {
-    fontSize: designTypography.body,
+    paddingTop: designSpacing.xs,
     marginBottom: designSpacing.xs,
-    fontWeight: '600',
-    letterSpacing: 0.2,
   },
   keywordRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: designSpacing.xs,
-    backgroundColor: 'rgba(128, 128, 128, 0.05)',
-    borderRadius: designRadius.sm,
-    padding: designSpacing.xs,
-    flexWrap: 'nowrap',
+    gap: designSpacing.sm,
+    paddingVertical: 5,
   },
-
-  sourceLabel: {
-    width: 42,
-    fontSize: 14,
-    fontWeight: '500',
-    flexShrink: 0,
-  },
-
-  keywordContainer: {
-    flex: 1,
-    minWidth: 0,
-    marginRight: designSpacing.xs,
-    zIndex: 1,
-  },
-
-  keywordInput: {
-    width: '100%',
-    height: 40,
-    paddingHorizontal: designSpacing.xs,
-    fontSize: designTypography.body,
-    backgroundColor: 'transparent',
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(128, 128, 128, 0.3)',
-    zIndex: 2,
-  },
-
-  singleTestBtnContainer: {
-    flexShrink: 0,
-    zIndex: 1,
-  },
-
-  singleTestBtn: {
-    height: 32,
+  // 平台标签：官方图标 + 文字的描边胶囊（与输入框同高）
+  sourceTag: {
+    minWidth: 64,
+    height: 38,
+    flexDirection: 'row',
     paddingHorizontal: designSpacing.sm,
-    borderRadius: designRadius.pill,
-    justifyContent: 'center',
+    borderRadius: 10,
+    borderWidth: 1,
     alignItems: 'center',
-    overflow: 'hidden',
+    justifyContent: 'center',
+    gap: 5,
   },
-
-  singleTestBtnDisabled: {
+  sourceLogo: {
+    width: 18,
+    height: 18,
+    borderRadius: 4,
+  },
+  keywordInput: {
+    flex: 1,
+    height: 38,
+    paddingHorizontal: designSpacing.sm,
+    borderRadius: 10,
+    borderWidth: 1,
+    fontSize: 14,
+  },
+  // 单个平台的「测试」按钮：与「清空 / 常见问题 / 测试日志」同一套描边小按钮
+  testBtn: {
+    height: 30,
+    paddingHorizontal: designSpacing.sm,
+    borderWidth: 1,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  testBtnLabel: {
+    fontWeight: '600',
+  },
+  btnDisabled: {
     opacity: 0.5,
   },
-
+  // 两组按钮各贴左右两端（与设计稿一致）
   buttonRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: designSpacing.sm,
-    marginBottom: designSpacing.md,
+    justifyContent: 'space-between',
+    marginTop: designSpacing.sm,
   },
-
-  startTestBtn: {
-    flex: 1,
-    height: 44,
-    borderRadius: designRadius.md,
-    overflow: 'hidden',
-  },
-
-  stopTestBtn: {
-    flex: 1,
-    height: 44,
-    borderRadius: designRadius.md,
-    overflow: 'hidden',
-  },
-
-  disabledBtn: {
-    opacity: 0.5,
-  },
-
-  settingsRow: {
+  buttonGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: designSpacing.sm,
-    marginTop: designSpacing.xs,
+    gap: 8,
   },
-
+  actionBtn: {
+    height: 30,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionBtnOutline: {
+    borderWidth: 1,
+  },
+  actionLabel: {
+    fontWeight: '600',
+  },
   checkboxRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: designSpacing.xs,
-    rowGap: designSpacing.xs,
+    gap: designSpacing.md,
     marginTop: designSpacing.sm,
-    // 放不下就整体换行（此前 nowrap + 标签可收缩 = 标签被压成两行「显示/降级」，
-    // 用户反馈「文字横着排列更好看」）；换行后每个标签仍是单行
-    flexWrap: 'wrap',
   },
-
-  settingsLabel: {
-    fontSize: designTypography.caption,
-    width: 104,
+  settingsGrid: {
+    marginTop: designSpacing.sm,
+    gap: designSpacing.sm,
   },
-
+  settingsGridRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: designSpacing.lg,
+  },
+  settingsCell: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: designSpacing.xs,
+  },
   settingsInput: {
-    width: 70,
-    height: 36,
+    width: 72,
+    height: 34,
     paddingHorizontal: designSpacing.xs,
-    fontSize: designTypography.body,
-    textAlign: 'left',
-    backgroundColor: 'transparent',
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(128, 128, 128, 0.3)',
-    alignSelf: 'center',
-  },
-
-  logBtn: {
-    height: 36,
-    paddingHorizontal: designSpacing.sm,
-    borderRadius: designRadius.pill,
-    overflow: 'hidden',
+    fontSize: 14,
+    textAlign: 'center',
+    borderWidth: 1,
+    borderRadius: 10,
   },
   progressContainer: {
     padding: designSpacing.sm,
@@ -1911,24 +1907,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: designSpacing.xs,
   },
+  resultTitle: {
+    flex: 1,
+    fontWeight: '700',
+  },
+  // 清空结果：白底描边小按钮，与「常见问题 / 测试日志」同一套控件样式
   clearResultBtn: {
-    height: 32,
+    height: 30,
     paddingHorizontal: designSpacing.sm,
-    backgroundColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#E74C3C',
-    borderRadius: designRadius.pill,
+    borderRadius: 8,
   },
-  resultList: {
-    backgroundColor: 'rgba(128, 128, 128, 0.05)',
-    borderRadius: designRadius.sm,
-    padding: designSpacing.sm,
+  clearResultLabel: {
+    fontWeight: '600',
   },
+  resultList: {},
   resultItem: {
     paddingVertical: designSpacing.sm,
-    paddingHorizontal: designSpacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(128, 128, 128, 0.12)',
   },
   resultHeader: {
     flexDirection: 'row',
@@ -1937,11 +1934,11 @@ const styles = StyleSheet.create({
     marginBottom: designSpacing.xs,
   },
   resultName: {
-    fontSize: designTypography.body,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '500',
   },
   resultStatus: {
-    fontSize: designTypography.body,
+    fontSize: 12,
     fontWeight: '700',
   },
   resultSong: {
@@ -1950,26 +1947,23 @@ const styles = StyleSheet.create({
     opacity: 0.65,
   },
   resultMessage: {
-    fontSize: designTypography.caption,
+    fontSize: 12,
     marginBottom: 6,
   },
   qualityBadge: {
-    paddingHorizontal: designSpacing.sm,
-    paddingVertical: 4,
-    borderRadius: designRadius.pill,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
   },
   qualityBadgeText: {
-    fontSize: designTypography.caption,
+    fontSize: 11,
     color: '#fff',
     fontWeight: '600',
   },
+  // 结果提示统一改为纯文字 + 颜色，不再使用色块背景
   warningContainer: {
-    marginTop: designSpacing.xs,
-    padding: designSpacing.sm,
-    backgroundColor: 'rgba(255, 193, 7, 0.12)',
-    borderRadius: designRadius.sm,
-    borderLeftWidth: 4,
-    borderLeftColor: '#F39C12',
+    marginTop: 4,
   },
   warningText: {
     fontSize: designTypography.caption,
@@ -1977,12 +1971,7 @@ const styles = StyleSheet.create({
     color: '#D35400',
   },
   errorContainer: {
-    marginTop: designSpacing.xs,
-    padding: designSpacing.sm,
-    backgroundColor: 'rgba(231, 76, 60, 0.1)',
-    borderRadius: designRadius.sm,
-    borderLeftWidth: 4,
-    borderLeftColor: '#E74C3C',
+    marginTop: 4,
   },
   errorText: {
     fontSize: designTypography.caption,
@@ -1990,12 +1979,7 @@ const styles = StyleSheet.create({
     color: '#C0392B',
   },
   testingContainer: {
-    marginTop: designSpacing.xs,
-    padding: designSpacing.sm,
-    backgroundColor: 'rgba(255, 193, 7, 0.12)',
-    borderRadius: designRadius.sm,
-    borderLeftWidth: 4,
-    borderLeftColor: '#F39C12',
+    marginTop: 4,
   },
   testingText: {
     fontSize: designTypography.caption,

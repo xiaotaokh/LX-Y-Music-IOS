@@ -40,7 +40,7 @@ export default forwardRef<HeaderType, HeaderProps>(({ onShowNavBar }, ref) => {
       />
       <Text
         numberOfLines={1}
-        size={16}
+        size={17}
         style={styles.currentListText}
         color={theme['c-button-font']}
       >

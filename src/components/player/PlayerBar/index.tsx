@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef } from 'react'
-import { Animated, Easing, View, TouchableOpacity } from 'react-native'
+import { Animated, Easing, View, TouchableOpacity, StyleSheet } from 'react-native'
 import { useHorizontalMode, useKeyboard } from '@/utils/hooks'
 import { scaleSizeW } from '@/utils/pixelRatio'
 import { useTabBarCollapsed, setMiniPlayerHeight } from '@/utils/tabBarCollapse'
@@ -115,20 +115,34 @@ export default memo(({ componentId, isHome = false }: { componentId?: string, is
             { pointerEvents: 'box-none' },
           ]}
         >
-          <View
-            style={styles.container}
-            onLayout={(e) => { setMiniPlayerHeight(e.nativeEvent.layout.height) }}
-          >
-            <LiquidGlass glassOpacity={glassOpacity} dark={theme.isDark} liquid={liquidGlassOn} paused={glassPaused} style={{ borderRadius: designRadius.glass }} />
-            <TouchableOpacity style={styles.left} onPress={handleNavigate} activeOpacity={0.8}>
-              <Pic />
-              <View style={styles.center}>
-                <Title />
-                <PlayInfo isHome={isHome} />
+          <View style={[styles.shadowWrap, liquidGlassOn ? null : styles.shadowOn, styles.edgeLine, theme.isDark ? styles.edgeLineDark : null]}>
+            <View
+              style={styles.container}
+              onLayout={(e) => { setMiniPlayerHeight(e.nativeEvent.layout.height) }}
+            >
+              {/* 磨砂形态（液态玻璃关闭）的亮白衬底：提亮去除灰雾感，同时保留透出底层
+                  页面的透明感。透明度跟随「玻璃不透明度」设置（theme.glassOpacity，
+                  0 → 完全透出背景，100 → 最实），用户可在主题设置里自己调。 */}
+              {liquidGlassOn ? null : (
+                <View
+                  style={[styles.flatBackdrop, { backgroundColor: theme.isDark ? `rgba(30,30,32,${glassOpacity})` : `rgba(255,255,255,${glassOpacity * 0.75})` }]}
+                  pointerEvents="none"
+                />
+              )}
+              {/* 磨砂形态下材质整体的不透明度也跟随「玻璃不透明度」设置：
+                  原生系统磨砂材质本身不可调，只靠降低染色覆层浓度仍会显得"实"；
+                  对宿主视图整体 α 化后，0 = 完全透出背景（无模糊），100 = 全强度磨砂。 */}
+              <LiquidGlass glassOpacity={glassOpacity} dark={theme.isDark} liquid={liquidGlassOn} paused={glassPaused} style={{ borderRadius: designRadius.glass, opacity: liquidGlassOn ? 1 : glassOpacity }} />
+              <TouchableOpacity style={styles.left} onPress={handleNavigate} activeOpacity={0.8}>
+                <Pic />
+                <View style={styles.center}>
+                  <Title />
+                  <PlayInfo isHome={isHome} />
+                </View>
+              </TouchableOpacity>
+              <View style={styles.right}>
+                <ControlBtn />
               </View>
-            </TouchableOpacity>
-            <View style={styles.right}>
-              <ControlBtn />
             </View>
           </View>
         </Animated.View>
@@ -148,6 +162,36 @@ const styles = createStyle({
     left: 0,
     right: 0,
     paddingHorizontal: designSpacing.lg,
+  },
+  // 阴影层：圆角由 container 裁切，阴影必须挂在其外层，否则被 overflow:'hidden' 裁掉
+  shadowWrap: {
+    borderRadius: designRadius.glass,
+  },
+  // 仅磨砂形态启用（液态玻璃自带边缘光，设计定案不加投影）
+  // 2026-12 调整：白底页面上原 0.1/半径18 的散投影几乎不可见，收窄半径 + 提高到 0.18
+  // 让投影更聚拢、边缘更清晰；配合 edgeLine 描边区分悬浮条边界。
+  shadowOn: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
+  },
+  // 边界描边：白底 + 白色衬底时，播放条与页面背景同为纯白，靠亮度完全无法区分。
+  // 挂在 shadowWrap（不裁剪的外层）上，不能被 container 的 overflow:'hidden' 裁掉。
+  edgeLine: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(15, 23, 42, 0.10)',
+  },
+  edgeLineDark: {
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+  },
+  flatBackdrop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: designRadius.glass,
   },
   container: {
     width: '100%',

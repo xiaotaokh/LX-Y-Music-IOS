@@ -99,3 +99,32 @@ export const useListFetching = (listId: string) => {
 
   return fetching
 }
+
+/**
+ * 某个在线歌单是否已收藏到「我的歌单」。
+ *
+ * 判定口径必须与收藏逻辑保持一致（见 screens/SonglistDetail/listAction.ts）：
+ * userList[].sourceListId 存的是 `${source}__${id}`，不是裸 id。
+ * 早期收藏时误存裸 id，导致这里永远查不到，收藏按钮点完仍显示未收藏。
+ * 传入 id/source 缺一不可 —— 不同平台的歌单 id 可能重号（如两组数字都为 123），
+ * 只比 id 会把别的平台歌单误判成已收藏。
+ */
+export const useIsSonglistCollected = (source?: LX.OnlineSource, id?: string) => {
+  const listId = source && id ? `${source}__${id}` : null
+  const [isCollected, setIsCollected] = useState(
+    () => !!listId && state.userList.some((l) => l.sourceListId == listId),
+  )
+
+  useEffect(() => {
+    const compute = () => {
+      setIsCollected(!!listId && state.userList.some((l) => l.sourceListId == listId))
+    }
+    compute()
+    global.state_event.on('mylistUpdated', compute)
+    return () => {
+      global.state_event.off('mylistUpdated', compute)
+    }
+  }, [listId])
+
+  return isCollected
+}

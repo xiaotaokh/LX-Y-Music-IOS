@@ -15,6 +15,7 @@ import { createStyle, toast } from '@/utils/tools'
 import { designRadius, designSpacing, designTypography } from '@/theme/DesignTokens'
 import PageTopInset from '@/components/common/PageTopInset'
 import SwipeBackArea from '@/components/common/SwipeBackArea'
+import BackPill from '@/components/common/BackPill'
 
 type HistoryMusicInfo = LX.Music.MusicInfoOnline & {
   playHistoryId: string
@@ -212,9 +213,10 @@ export default memo(() => {
     <>
       <PageTopInset />
       <View style={styles.pageTitleRow}>
-        <Text style={styles.pageTitleText} size={34} color={theme['c-font']}>
+        <Text style={styles.pageTitleText} size={26} color={theme['c-font']}>
           {t('nav_play_history')}
         </Text>
+        <BackPill onPress={handleBackToSource} />
       </View>
       <View style={{ ...styles.header, borderBottomColor: theme['c-border-background'] }}>
         <TouchableOpacity
@@ -425,12 +427,15 @@ const styles = createStyle({
     fontWeight: '700',
   },
   pageTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: designSpacing.lg,
+    marginBottom: designSpacing.sm,
   },
   pageTitleText: {
-    fontWeight: '800',
+    fontWeight: '700',
     lineHeight: 36,
-    marginBottom: designSpacing.sm,
   },
   popupContent: {
     paddingHorizontal: 16,

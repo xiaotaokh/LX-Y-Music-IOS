@@ -8,6 +8,7 @@ import {
   getDataMultiple,
 } from '@/plugins/storage'
 import { DEFAULT_SETTING, LIST_IDS, storageDataPrefix, type NAV_ID_Type } from '@/config/constant'
+import { BUILTIN_USER_API_IDS } from '@/config/builtinUserApis'
 import { throttle } from './common'
 export { storageDataPrefix }
 // import { gzip, ungzip } from '@/utils/nativeModules/gzip'
@@ -41,7 +42,6 @@ const userApiPrefix = storageDataPrefix.userApi
 const openStoragePathPrefix = storageDataPrefix.openStoragePath
 const selectedManagedFolderPrefix = storageDataPrefix.selectedManagedFolder
 const wyUidCachePrefix = storageDataPrefix.wyUidCache
-const localAnnouncementIdKey = storageDataPrefix.localAnnouncementId
 const oneDriveCleanupKey = storageDataPrefix.oneDriveCleanup
 
 // const defaultListKey = listPrefix + 'default'
@@ -201,20 +201,6 @@ export const saveIgnoreVersionFailTipTime = (time: number | null) => {
 export const getIgnoreVersionFailTipTime = async() => {
   if (ignoreVersionFailTipTime === undefined) { ignoreVersionFailTipTime = await getData<number | null>(ignoreVersionFailTipTimeKey) }
   return ignoreVersionFailTipTime ?? 0
-}
-
-let localAnnouncementId: string | null | undefined
-export const saveLocalAnnouncementId = (id: string | null) => {
-  localAnnouncementId = id
-  if (id == null) {
-    void removeData(localAnnouncementIdKey)
-  } else {
-    void saveData(localAnnouncementIdKey, id)
-  }
-}
-export const getLocalAnnouncementId = async() => {
-  if (localAnnouncementId === undefined) { localAnnouncementId = (await getData<string | null>(localAnnouncementIdKey)) ?? null }
-  return localAnnouncementId
 }
 
 let openStoragePath: string | null = ''
@@ -679,14 +665,48 @@ export const addUserApi = async(script: string): Promise<LX.UserApi.UserApiInfo>
   ])
   return apiInfo
 }
+
+// 内置音源注入/更新：id 固定（幂等，重启不会重复添加），脚本随安装包版本覆盖更新。
+// 内置音源不受「同名源已存在」影响，必须始终存在。
+// 注意：调用前须先 getUserApiList() 把持久化列表读入 userApis 模块缓存，
+// 否则会用空数组覆盖掉已有数据。
+export const upsertUserApi = async(id: string, script: string): Promise<LX.UserApi.UserApiInfo | null> => {
+  const result = /^\/\*[\S|\s]+?\*\//.exec(script)
+  if (!result) return null
+
+  const scriptInfo = matchInfo(result[0])
+  scriptInfo.name ||= id
+  const existing = userApis.find((api) => api.id == id)
+
+  let apiInfo: LX.UserApi.UserApiInfo
+  if (existing) {
+    Object.assign(existing, scriptInfo)
+    // 内置源只随 App 升级，不走脚本自带的「有新版本」提示
+    existing.allowShowUpdateAlert = false
+    apiInfo = existing
+  } else {
+    apiInfo = {
+      id,
+      ...scriptInfo,
+      allowShowUpdateAlert: false,
+    }
+    userApis.push(apiInfo)
+  }
+  await saveDataMultiple([
+    [userApiPrefix, userApis],
+    [`${userApiPrefix}${id}`, script],
+  ])
+  return apiInfo
+}
 export const removeUserApi = async(ids: string[]) => {
   if (!userApis) return []
+  // 内置音源不可删除：即使上层传入也不能移除。
+  const removableIds = ids.filter((id) => !BUILTIN_USER_API_IDS.includes(id))
   const _ids: string[] = []
   for (let index = userApis.length - 1; index > -1; index--) {
-    if (ids.includes(userApis[index].id)) {
+    if (removableIds.includes(userApis[index].id)) {
       _ids.push(`${userApiPrefix}${userApis[index].id}`)
       userApis.splice(index, 1)
-      ids.splice(index, 1)
     }
   }
   await saveData(userApiPrefix, userApis)

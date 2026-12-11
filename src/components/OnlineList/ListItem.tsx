@@ -1,10 +1,11 @@
 import { memo, useRef } from 'react'
-import { View, TouchableOpacity } from 'react-native'
+import { View, TouchableOpacity, StyleSheet } from 'react-native'
 import Text from '@/components/common/Text'
 import Badge, { type BadgeType } from '@/components/common/Badge'
 import { Icon } from '@/components/common/Icon'
 import { useI18n } from '@/lang'
 import { useTheme } from '@/store/theme/hook'
+import { useFontSize } from '@/store/common/hook'
 import settingState from '@/store/setting/state'
 import { scaleSizeH } from '@/utils/pixelRatio'
 import { LIST_ITEM_HEIGHT } from '@/config/constant'
@@ -13,15 +14,17 @@ import { designRadius, designSpacing, designTypography } from '@/theme/DesignTok
 import Image from '@/components/common/Image'
 import PlayingIcon from '@/components/common/PlayingIcon'
 import { useIsWyLiked, useIsTxLiked, useIsKgLiked } from '@/store/user/hook'
-import { handleLikeMusic, handleTxLikeMusic, handleKgLikeMusic } from './listAction'
 import useCoverUrl from '@/utils/hooks/useCoverUrl'
+import { handleLikeMusic, handleTxLikeMusic, handleKgLikeMusic } from './listAction'
 
 // 列表项封面：优先用自带 meta.picUrl；为空时按需动态获取（在线接口/本地内嵌/
 // 网盘封面/qs 跨平台匹配），解决 cookie 歌单、WebDAV 同步、备份导入的歌单
 // 「列表无封面但播放有封面」的问题（播放时 player 走同一 getPicPath 动态获取）。
 // 结果带缓存与并发限制，见 core/music/coverUrl.ts。
 
-export const ITEM_HEIGHT = scaleSizeH(LIST_ITEM_HEIGHT)
+// 行高随「字体大小」设置动态缩放：字号放大后行高同步变大，避免文字被裁切、滚动定位偏移。
+// 使用处必须在渲染期调用本函数，List 的 getItemLayout 与本组件引用同一函数保证一致。
+export const getItemHeight = (fontScale: number) => scaleSizeH(LIST_ITEM_HEIGHT) * fontScale
 
 const useQualityTag = (musicInfo: LX.Music.MusicInfoOnline) => {
   const t = useI18n()
@@ -81,6 +84,7 @@ export default memo(
     listId: _listId,
     showCover = true,
     hideMenu = false,
+    showDivider = false,
   }: {
     item: LX.Music.MusicInfoOnline
     index: number
@@ -100,8 +104,13 @@ export default memo(
     listId?: string
     showCover?: boolean
     hideMenu?: boolean
+    /** 是否在行底部绘制全宽分隔线（默认关闭，仅「我的」列表详情传入，其他列表不受影响） */
+    showDivider?: boolean
   }) => {
     const theme = useTheme()
+    const fontScale = useFontSize()
+    const itemHeight = getItemHeight(fontScale)
+    const t = useI18n()
     const isPlaying = playingId === item.id
     const isSelected = selectedList.includes(item)
     const coverUrl = useCoverUrl(item)
@@ -149,8 +158,9 @@ export default memo(
       <View
         style={{
           ...styles.listItem,
+          ...(showDivider ? { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme['c-border-background'] } : null),
           width: rowInfo.rowWidth,
-          height: ITEM_HEIGHT,
+          height: itemHeight,
           backgroundColor: isPlaying || isSelected ? theme['c-primary-background-hover'] : 'rgba(0,0,0,0)',
         }}
       >
@@ -180,10 +190,10 @@ export default memo(
               color={isPlaying ? theme['c-primary-font'] : theme['c-font']}
             >
               {item.name}
-              {item.alias ? <Text color={theme['c-font-label']}> ({item.alias})</Text> : null}
+              {item.alias ? <Text color={theme['c-650']}> ({item.alias})</Text> : null}
             </Text>
             <View style={styles.listItemSingle}>
-              {showSource ? <Badge type="tertiary">{item.source.toUpperCase()}</Badge> : null}
+              {showSource ? <Badge type="tertiary">{t(`source_${item.source}`)}</Badge> : null}
               {tagInfo.type ? <Badge type={tagInfo.type}>{tagInfo.text}</Badge> : null}
               {item.meta.fee === 1 ? <Badge type="vip">VIP</Badge> : null}
               {item.source === 'wy' && item.meta.originCoverType === 2 ? <Badge type="normal">cover</Badge> : null}
@@ -191,7 +201,7 @@ export default memo(
               <Text
                 style={styles.listItemSingleText}
                 size={12}
-                color={isPlaying ? theme['c-primary-alpha-200'] : theme['c-500']}
+                color={theme['c-650']}
                 numberOfLines={1}
               >
                 {singer}
@@ -201,7 +211,7 @@ export default memo(
           {isShowInterval ? (
             <Text
               size={12}
-              color={isPlaying ? theme['c-primary-alpha-200'] : theme['c-500']}
+              color={theme['c-650']}
               numberOfLines={1}
             >
               {item.interval}
@@ -214,14 +224,14 @@ export default memo(
             <Icon
               name={isLiked ? 'love-filled' : 'love'}
               size={17}
-              color={isLiked ? theme['c-liked'] : theme['c-350']}
+              color={isLiked ? theme['c-liked'] : theme['c-650']}
             />
           </TouchableOpacity>
         ) : null}
 
         {hideMenu ? null : (
           <TouchableOpacity onPress={handleShowMenu} ref={moreButtonRef} style={styles.moreButton}>
-            <Icon name="dots-vertical" style={{ color: theme['c-350'] }} size={17} />
+            <Icon name="dots-vertical" style={{ color: theme['c-650'] }} size={17} />
           </TouchableOpacity>
         )}
       </View>
@@ -237,6 +247,7 @@ export default memo(
       prevProps.listId === nextProps.listId &&
       prevProps.playingId === nextProps.playingId &&
       prevProps.hideMenu === nextProps.hideMenu &&
+      prevProps.showDivider === nextProps.showDivider &&
       (prevProps.item as any).playHistorySource === (nextProps.item as any).playHistorySource &&
       nextProps.selectedList.includes(nextProps.item) ==
       prevProps.selectedList.includes(nextProps.item) &&
@@ -307,7 +318,6 @@ const styles = createStyle({
   listItemSingleText: {
     flexGrow: 0,
     flexShrink: 1,
-    fontWeight: '300',
   },
   listItemBadge: {
     paddingLeft: 5,

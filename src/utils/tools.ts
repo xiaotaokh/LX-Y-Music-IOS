@@ -164,13 +164,17 @@ let currentToastId: string | null = null
 
 export const toast = (
   message: string,
-  duration: 'long' | 'short' = 'short',
+  duration: 'long' | 'short' | number = 'short',
   position: 'top' | 'center' | 'bottom' = 'bottom',
 ) => {
+  // duration 传数字表示「精确毫秒数」（iOS 生效；安卓系统 Toast 只支持两档，
+  // 仍按 >= 3000ms 归为 long）。需要自定义停留时长时用这个，
+  // 不要为此去改全局的 short/long 常量，否则会影响所有提示。
+  const customMs = typeof duration == 'number' ? duration : null
   // 跨平台实现：安卓沿用系统 Toast，iOS 用非阻塞 RNN 浮层（避免连续 toast 弹原生 Alert 堆叠导致整页卡死）
   if (Platform.OS === 'android') {
     let _duration: number
-    switch (duration) {
+    switch (customMs == null ? duration : (customMs >= 3000 ? 'long' : 'short')) {
       case 'long':
         _duration = 1
         break
@@ -186,7 +190,7 @@ export const toast = (
   }
 
   // iOS 分支：用 RNN overlay 呈现非阻塞 Toast，替代 Alert.alert
-  const durationMs = duration === 'long' ? 3500 : 2000
+  const durationMs = customMs ?? (duration === 'long' ? 4500 : 3000)
   const showOverlay = () => {
     void Navigation.showOverlay({
       component: {
@@ -214,17 +218,24 @@ export const toast = (
     })
   }
 
-  // 若上一个 Toast 仍在，先 dismiss 再显示新的，防止多个 overlay 堆叠。
-  // 注意：**绝不能**把 showOverlay 挂在 dismissOverlay 的 .finally 上——
-  // Toast 组件自身 2s 后已自动 dismiss，此时 currentToastId 是失效 id，
+  // 若上一个 Toast 仍在：先关闭旧浮层，再显示新浮层，避免两条提示叠在一起。
+  // 注意：**绝不能**无条件等 dismissOverlay 完成——
+  // Toast 组件自身超时后已自动 dismiss，此时 currentToastId 是失效 id，
   // dismissOverlay 可能既不 resolve 也不 reject（RNN 对失效 id 不保证回调），
-  // .finally 就永不执行，表现为「上一次 Toast 之后的所有 Toast 都不出现」
+  // 等它会导致「上一次 Toast 之后的所有 Toast 都不出现」
   // （用户反馈：播放页点下载完全没反馈，其它提示偶发也不弹）。
-  // 现在改为：dismiss 旧的一律不阻塞，新 Toast 立即显示。
+  // 用 150ms 超时兜底：常态下 dismiss 完成后才显示新 Toast（无叠加），
+  // 异常（失效 id）最多延迟 150ms 后照常显示新 Toast。
   const previousToastId = currentToastId
   currentToastId = null
-  if (previousToastId) void Navigation.dismissOverlay(previousToastId).catch(() => {})
-  showOverlay()
+  if (previousToastId) {
+    void Promise.race([
+      Navigation.dismissOverlay(previousToastId).catch(() => {}),
+      new Promise((resolve) => { setTimeout(resolve, 150) }),
+    ]).then(showOverlay)
+  } else {
+    showOverlay()
+  }
 }
 
 export const openUrl = async(url: string): Promise<void> =>

@@ -1,40 +1,52 @@
 import { memo, useRef } from 'react'
-import { StyleSheet, View } from 'react-native'
 
 // import { gzip, ungzip } from 'pako'
 
-import SubTitle from '../../components/SubTitle'
-import Button from '../../components/Button'
-import Text from '@/components/common/Text'
 import { useI18n } from '@/lang'
-import { useTheme } from '@/store/theme/hook'
-import { designSpacing } from '@/theme/DesignTokens'
+import SettingsCard from '../Basic/components/SettingsCard'
+import ControlRow from '../Basic/components/ControlRow'
+import Button from '../../components/Button'
 import ListImportExport, { type ListImportExportType } from './ListImportExport'
 
+// 备份与恢复页。
+//
+// 视觉语言对齐「基本设置」「主题设置」「平台设置」「数据同步」：白底 + hairline 描边 +
+// 柔和投影的圆角卡片（SettingsCard / ControlRow 同一套 token），不再用旧的
+// Section + SubTitle + 裸按钮行。
+//
+// 卡内两行（设计稿的「左标签 + 右侧控件」）：
+//   1. 导入备份 —— 说明「选择备份文件」      + 右侧「导入」按钮
+//   2. 导出备份 —— 说明「选择备份文件保存位置」+ 右侧「导出」按钮
+// 说明文字原先是卡外一段游离小字（且误用了「所有数据」的词条 setting_backup_all_tip），
+// 现收进对应行的 description，与按钮一一对应，不再单独占位。
+//
+// ⚠️ 只搬 UI：import / export 仍走 ListImportExport 的同一套 ref 方法，
+//    iOS 原生文档选择器 / 分享面板逻辑一行未动（见 ListImportExport.tsx）。
 export default memo(() => {
   const t = useI18n()
-  const theme = useTheme()
   const listImportExportRef = useRef<ListImportExportType>(null)
 
   return (
     <>
-      <SubTitle title={t('setting_backup_part')}>
-        <View style={styles.list}>
-          <Button onPress={() => listImportExportRef.current?.import()}>
-            {t('setting_backup_part_import_list')}
+      <SettingsCard title={t('setting_backup_part')}>
+        <ControlRow
+          label={t('setting_backup_part_import_list')}
+          description={t('setting_backup_part_import_list_desc')}
+        >
+          <Button variant="outline" compact onPress={() => listImportExportRef.current?.import()}>
+            {t('setting_backup_all_import')}
           </Button>
-          <Button onPress={() => listImportExportRef.current?.export()}>
-            {t('setting_backup_part_export_list')}
+        </ControlRow>
+        <ControlRow
+          label={t('setting_backup_part_export_list')}
+          description={t('setting_backup_part_export_list_desc')}
+          isLast
+        >
+          <Button variant="outline" compact onPress={() => listImportExportRef.current?.export()}>
+            {t('setting_backup_all_export')}
           </Button>
-          {/* <Button onPress={() => importAndExportData('import', 'setting')}>{t('setting_backup_part_import_setting')}</Button>
-          <Button onPress={() => importAndExportData('export', 'setting')}>{t('setting_backup_part_export_setting')}</Button> */}
-        </View>
-        {/* 说明小字原先与两个按钮挤在同一个 flex 行里（被按钮挤在右侧/贴在按钮下方），
-            现拆成独立一块：与按钮行左端对齐，并在上方留出间距 */}
-        <Text style={styles.tip} size={12} color={theme['c-font-label']}>
-          {t('setting_backup_all_tip')}
-        </Text>
-      </SubTitle>
+        </ControlRow>
+      </SettingsCard>
       {/* <SubTitle title={t('setting_backup_all')}>
         <View style={styles.list}>
           <Button onPress={() => importAndExportData('import', 'all')}>{t('setting_backup_all_import')}</Button>
@@ -44,20 +56,4 @@ export default memo(() => {
       <ListImportExport ref={listImportExportRef} />
     </>
   )
-})
-
-const styles = StyleSheet.create({
-  list: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    paddingLeft: designSpacing.md,
-    marginTop: designSpacing.xs,
-  },
-  tip: {
-    // 与按钮行共用同一个左内边距（左对齐），并向下留一点间距，避免小字挤在按钮上/按钮右侧
-    marginTop: designSpacing.sm,
-    paddingLeft: designSpacing.md,
-    paddingRight: designSpacing.md,
-  },
 })

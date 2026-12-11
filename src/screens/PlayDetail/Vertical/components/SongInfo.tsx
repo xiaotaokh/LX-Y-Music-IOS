@@ -104,7 +104,7 @@ export default memo(({ componentId }: { componentId: string }) => {
         </TouchableOpacity>
         {showLikeBtn && (
           <TouchableOpacity onPress={handleLikePress} activeOpacity={0.6} style={styles.heartBtn}>
-            <Icon name={isLiked ? 'love-filled' : 'love'} color={isLiked ? '#ff4d4f' : theme['c-font']} size={28} />
+            <Icon name={isLiked ? 'love-filled' : 'love'} color={isLiked ? theme['c-liked'] : theme['c-font']} size={28} />
           </TouchableOpacity>
         )}
       </View>
@@ -116,7 +116,7 @@ export default memo(({ componentId }: { componentId: string }) => {
           <View style={styles.artistRow}>
             {artists.map((artist, index) => (
               <TouchableOpacity key={artist.id || index} onPress={() => { handleArtistPress(artist) }}>
-                <Text numberOfLines={1} size={16} color={(theme as unknown as Record<string, string>)['c-font-secondary']}>
+                <Text numberOfLines={1} size={15} color={(theme as unknown as Record<string, string>)['c-font-secondary']}>
                   {artist.name}
                   {index < artists.length - 1 ? '、' : ''}
                 </Text>
@@ -125,7 +125,7 @@ export default memo(({ componentId }: { componentId: string }) => {
           </View>
         ) : (
           <TouchableOpacity onPress={() => { void handleShowArtistDetail(componentId, musicInfo as LX.Music.MusicInfoOnline) }}>
-            <Text numberOfLines={1} size={16} color={(theme as unknown as Record<string, string>)['c-font-secondary']}>
+            <Text numberOfLines={1} size={15} color={(theme as unknown as Record<string, string>)['c-font-secondary']}>
               {artistText}
             </Text>
           </TouchableOpacity>

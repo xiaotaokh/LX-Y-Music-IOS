@@ -1,11 +1,11 @@
 import { memo, useRef } from 'react'
-import { View, TouchableOpacity } from 'react-native'
+import { View, TouchableOpacity, StyleSheet } from 'react-native'
 import { LIST_ITEM_HEIGHT } from '@/config/constant'
 import { Icon } from '@/components/common/Icon'
 import { createStyle, type RowInfo } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import settingState from '@/store/setting/state'
-import { useAssertApiSupport } from '@/store/common/hook'
+import { useAssertApiSupport, useFontSize } from '@/store/common/hook'
 import { scaleSizeH } from '@/utils/pixelRatio'
 import Text from '@/components/common/Text'
 import Badge, { type BadgeType } from '@/components/common/Badge'
@@ -17,7 +17,8 @@ import { handleLikeMusic, handleTxLikeMusic, handleKgLikeMusic } from '@/compone
 import useCoverUrl from '@/utils/hooks/useCoverUrl'
 import { designRadius, designSpacing } from '@/theme/DesignTokens'
 
-export const ITEM_HEIGHT = scaleSizeH(LIST_ITEM_HEIGHT)
+// 行高随「字体大小」设置动态缩放（与 OnlineList 同一策略），使用处必须在渲染期调用
+export const getItemHeight = (fontScale: number) => scaleSizeH(LIST_ITEM_HEIGHT) * fontScale
 
 // 列表项封面：优先用自带 meta.picUrl；为空时按需动态获取（在线接口/本地内嵌/
 // 网盘封面/qs 跨平台匹配），解决 cookie 歌单、WebDAV 同步、备份导入的歌单
@@ -83,6 +84,7 @@ export default memo(
     isShowAlbumName,
     isShowInterval,
     showCover,
+    showDivider = false,
   }: {
     item: LX.Music.MusicInfo
     index: number
@@ -99,9 +101,13 @@ export default memo(
     isShowAlbumName: boolean
     isShowInterval: boolean
     showCover: boolean
+    /** 是否在行底部绘制全宽分隔线（列表末行传 false，避免列表尾部悬线） */
+    showDivider?: boolean
     onScrollBeginDrag?: () => void
   }) => {
     const theme = useTheme()
+    const fontScale = useFontSize()
+    const itemHeight = getItemHeight(fontScale)
     const coverUrl = useCoverUrl(item)
     // 汽水(qs) 等音源经 filterListDetail 构造的歌曲可能不带 meta 字段，这里兜底避免
     // 下方 item.meta.xxx 访问 undefined 时整行抛错、导致整列表空白（尤其播放态重渲染时）。
@@ -153,8 +159,9 @@ export default memo(
       <View
         style={{
           ...styles.listItem,
+          ...(showDivider ? { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme['c-border-background'] } : null),
           width: rowInfo.rowWidth,
-          height: ITEM_HEIGHT,
+          height: itemHeight,
           backgroundColor: isSelected ? theme['c-primary-background-hover'] : 'rgba(0,0,0,0)',
           opacity: isSupported ? 1 : 0.5,
         }}
@@ -184,7 +191,7 @@ export default memo(
           <View style={styles.itemInfo}>
             <Text color={active ? theme['c-primary-font'] : theme['c-font']} numberOfLines={1}>
               {item.name}
-              {item.alias ? <Text color={theme['c-font-label']}> ({item.alias})</Text> : null}
+              {item.alias ? <Text color={theme['c-650']}> ({item.alias})</Text> : null}
             </Text>
             <View style={styles.listItemSingle}>
               <Badge>{item.source.toUpperCase()}</Badge>
@@ -194,7 +201,7 @@ export default memo(
               <Text
                 style={styles.listItemSingleText}
                 size={11}
-                color={active ? theme['c-primary-alpha-200'] : theme['c-500']}
+                color={theme['c-650']}
                 numberOfLines={1}
               >
                 {singer}
@@ -204,7 +211,7 @@ export default memo(
           {isShowInterval ? (
             <Text
               size={11}
-              color={active ? theme['c-primary-alpha-400'] : theme['c-500']}
+              color={theme['c-650']}
               numberOfLines={1}
             >
               {item.interval}
@@ -213,11 +220,11 @@ export default memo(
         </TouchableOpacity>
         {showLikeButton ? (
           <TouchableOpacity onPress={handleLike} style={styles.likeButton}>
-            <Icon name={isLiked ? 'love-filled' : 'love'} size={16} color={isLiked ? theme['c-liked'] : theme['c-350']} />
+            <Icon name={isLiked ? 'love-filled' : 'love'} size={16} color={isLiked ? theme['c-liked'] : theme['c-650']} />
           </TouchableOpacity>
         ) : null}
         <TouchableOpacity onPress={handleShowMenu} ref={moreButtonRef} style={styles.moreButton}>
-          <Icon name="dots-vertical" style={{ color: theme['c-350'] }} size={12} />
+          <Icon name="dots-vertical" style={{ color: theme['c-650'] }} size={12} />
         </TouchableOpacity>
       </View>
     )
@@ -228,6 +235,7 @@ export default memo(
       prevProps.index === nextProps.index &&
       prevProps.isShowAlbumName === nextProps.isShowAlbumName &&
       prevProps.isShowInterval === nextProps.isShowInterval &&
+      prevProps.showDivider === nextProps.showDivider &&
       prevProps.activeIndex != nextProps.index &&
       nextProps.activeIndex != nextProps.index &&
       nextProps.selectedList.includes(nextProps.item) ==
@@ -296,7 +304,6 @@ const styles = createStyle({
     // backgroundColor: 'rgba(0,0,0,0.2)',
     flexGrow: 0,
     flexShrink: 1,
-    fontWeight: '300',
     // fontSize: 15,
   },
   // listItemBadge: {

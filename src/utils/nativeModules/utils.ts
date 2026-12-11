@@ -1,4 +1,5 @@
 import { AppState, BackHandler, Dimensions, NativeEventEmitter, NativeModules, Platform } from 'react-native'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 
 const { UtilsModule } = NativeModules
 const isIOS = Platform.OS === 'ios'
@@ -10,6 +11,23 @@ const isIOS = Platform.OS === 'ios'
 
 export const exitApp = (): void => {
   // iOS 退出应用须走 RN 标准出口（BackHandler.exitApp 在 iOS 为 no-op，符合 App Store 规范）
+  BackHandler.exitApp()
+}
+
+/**
+ * 清除本 App 的全部本地数据（设置/列表/下载/缓存等）并退出应用。
+ * 「不接受许可协议」流程专用：拒绝协议即不可使用，数据必须一并清掉。
+ * iOS 原生实现见 AppDelegate.mm 的 clearAppDataAndExit（清空沙盒数据目录后 exit(0)）；
+ * 这里先 await AsyncStorage.clear()，避免原生删文件后 JS 侧残留写入又把数据写回。
+ */
+export const clearAppDataAndExit = async(): Promise<void> => {
+  try {
+    await AsyncStorage.clear()
+  } catch {}
+  if (isIOS && typeof UtilsModule?.clearAppDataAndExit == 'function') {
+    UtilsModule.clearAppDataAndExit()
+    return
+  }
   BackHandler.exitApp()
 }
 

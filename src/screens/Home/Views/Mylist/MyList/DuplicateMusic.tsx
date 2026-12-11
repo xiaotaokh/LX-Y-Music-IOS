@@ -18,6 +18,7 @@ import {
 } from 'react-native'
 import { scaleSizeH } from '@/utils/pixelRatio'
 import { useTheme } from '@/store/theme/hook'
+import { useFontSize } from '@/store/common/hook'
 import { type DuplicateMusicItem, filterDuplicateMusic } from './utils'
 import { getListMusics, removeListMusics } from '@/core/list'
 import { Icon } from '@/components/common/Icon'
@@ -28,11 +29,12 @@ import { handleRemove } from '../MusicList/listAction'
 import Button from '@/components/common/Button'
 
 type FlatListProps = _FlatListProps<DuplicateMusicItem>
-const ITEM_HEIGHT = scaleSizeH(56)
+// 行高随字体缩放设置动态计算（与 OnlineList 同一策略）
+const getRowHeight = (fontScale: number) => scaleSizeH(56) * fontScale
 
 const Title = ({ title }: { title: string }) => {
   return (
-    <Text style={styles.title} size={16}>
+    <Text style={styles.title} size={17}>
       {title}
     </Text>
   )
@@ -66,13 +68,14 @@ const ListItem = memo(
     onPress: (info: DuplicateMusicItem) => void
   }) => {
     const theme = useTheme()
+    const fontScale = useFontSize()
     const isSelected = selectedList.includes(info)
 
     return (
       <View
         style={{
           ...styles.listItem,
-          height: ITEM_HEIGHT,
+          height: getRowHeight(fontScale),
           backgroundColor: isSelected ? theme['c-primary-background-hover'] : 'rgba(0,0,0,0)',
         }}
         onStartShouldSetResponder={() => true}
@@ -255,9 +258,11 @@ const List = ({ listId }: { listId: string }) => {
     [handlePlay, handleRemovePress, handleSelect, selectedList],
   )
   const getkey = useCallback<NonNullable<FlatListProps['keyExtractor']>>((item) => item.id, [])
+  const fontScale = useFontSize()
   const getItemLayout = useCallback<NonNullable<FlatListProps['getItemLayout']>>((data, index) => {
-    return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index }
-  }, [])
+    const length = getRowHeight(fontScale)
+    return { length, offset: length * index, index }
+  }, [fontScale])
 
   return list.length ? (
     <FlatList

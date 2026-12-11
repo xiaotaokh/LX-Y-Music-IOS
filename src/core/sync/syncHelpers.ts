@@ -2,6 +2,7 @@ import { getListMusics } from '@/core/list'
 import listState from '@/store/list/state'
 import settingState from '@/store/setting/state'
 import { LIST_IDS } from '@/config/constant'
+import { BUILTIN_USER_API_IDS } from '@/config/builtinUserApis'
 import { getPlayHistory, getUserApiList, getUserApiScript } from '@/utils/data.ts'
 import { normalizeDownloadTasksForSync } from '@/utils/data/download'
 import downloadState from '@/store/download/state'
@@ -55,7 +56,8 @@ export const getAllDataForSync = async() => {
   const downloadTasks = normalizeDownloadTasksForSync(downloadState.tasks)
   const settings = filterSensitiveSettingsForSync(settingState.setting)
 
-  const userApiList = await getUserApiList()
+  // 内置音源不进入备份/WebDAV 同步数据，只导出用户自定义源。
+  const userApiList = (await getUserApiList()).filter(api => !BUILTIN_USER_API_IDS.includes(api.id))
   const userApiScripts: Record<string, string> = {}
   for (const api of userApiList) {
     userApiScripts[api.id] = await getUserApiScript(api.id)

@@ -1,12 +1,15 @@
 import { memo, useState } from 'react'
 import { Alert, View } from 'react-native'
 
-import Button from '../../components/Button'
 import Text from '@/components/common/Text'
 import { useI18n } from '@/lang'
+import { useTheme } from '@/store/theme/hook'
+import { designSpacing } from '@/theme/DesignTokens'
 import { createStyle, toast } from '@/utils/tools'
 import { getCardDiagnostics, reassertNowPlayingSession } from '@/utils/nativeModules/nowPlaying'
 import { reloadConfig } from '@/plugins/player'
+import SettingsCard from '../Basic/components/SettingsCard'
+import Button from '../../components/Button'
 
 /**
  * 媒体卡片自检 / 修复（控制中心 / 灵动岛卡片失效时用）。
@@ -22,6 +25,7 @@ import { reloadConfig } from '@/plugins/player'
  */
 export default memo(() => {
   const t = useI18n()
+  const theme = useTheme()
   const [busy, setBusy] = useState(false)
 
   const describeState = (state: number) => {
@@ -78,24 +82,34 @@ export default memo(() => {
   }
 
   return (
-    <View style={styles.row}>
-      <Text size={12} style={styles.label} numberOfLines={3}>{t('setting_play_card_self_check_desc')}</Text>
-      <Button disabled={busy} onPress={() => { void run() }}>{t('setting_play_card_self_check_btn')}</Button>
-    </View>
+    <SettingsCard title={t('setting_play_card_self_check')}>
+      <View style={styles.body}>
+        <Text size={12} style={styles.desc} color={theme['c-600']}>
+          {t('setting_play_card_self_check_desc')}
+        </Text>
+        <View style={styles.actionRow}>
+          <Button variant="outline" compact disabled={busy} onPress={() => { void run() }}>
+            {t('setting_play_card_self_check_btn')}
+          </Button>
+        </View>
+      </View>
+    </SettingsCard>
   )
 })
 
 const styles = createStyle({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingLeft: 10,
-    paddingTop: 8,
-    paddingBottom: 8,
+  // 卡内：说明段 + 右对齐的操作按钮（按钮不再与文字挤同一行，长文案也不会把它挤扁）
+  body: {
+    flexDirection: 'column',
+    gap: designSpacing.sm,
+    paddingTop: designSpacing.sm,
+    paddingBottom: designSpacing.md,
   },
-  label: {
-    flex: 1,
-    marginRight: 10,
+  desc: {
+    lineHeight: 18,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
   },
 })

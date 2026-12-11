@@ -170,7 +170,7 @@ const styles = createStyle({
   avatar: {
     width: 88,
     height: 88,
-    borderRadius: 40,
+    borderRadius: 44,
   },
   infoContainer: {
     flex: 1,
@@ -180,7 +180,7 @@ const styles = createStyle({
     height: '100%',
   },
   name: {
-    fontWeight: '800',
+    fontWeight: '700',
     marginBottom: designSpacing.xs,
   },
   descWrapper: {

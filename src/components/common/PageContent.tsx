@@ -120,7 +120,9 @@ export default ({ children, backgroundFadeIn = false }: Props) => {
                   flex: 1,
                   flexDirection: 'column',
                   backgroundColor: theme['c-content-background'],
-                  opacity: picOpacity / 100,
+                  // picOpacity 是【蒙层透明度】：值越大蒙层越透明、背景图越清晰。
+                  // 蒙层自身 opacity 取互补值 —— 0 = 全不透明盖住图，100 = 全透明露出图。
+                  opacity: (100 - picOpacity) / 100,
                 }}
               ></View>
             ) : null}

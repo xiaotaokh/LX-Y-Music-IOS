@@ -2500,11 +2500,34 @@ static BOOL LXIsRNNOverlayWindow(UIWindow *window) {
 }
 
 static void LXRaiseOverlayWindows(void) {
+  // 先确定要挂接的 scene：优先前台活跃的 UIWindowScene。
+  UIWindowScene *targetScene = nil;
   for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
     if (![scene isKindOfClass:[UIWindowScene class]]) continue;
-    for (UIWindow *window in ((UIWindowScene *)scene).windows) {
-      if (LXIsRNNOverlayWindow(window)) window.windowLevel = UIWindowLevelAlert + 1;
+    UIWindowScene *windowScene = (UIWindowScene *)scene;
+    if (windowScene.activationState == UISceneActivationStateForegroundActive) {
+      targetScene = windowScene;
+      break;
     }
+    if (targetScene == nil) targetScene = windowScene;
+  }
+  if (targetScene == nil) return;
+
+  // RNN 7.39 的 showOverlay 用 [[UIWindow alloc] initWithFrame:] 创建浮层窗口，
+  // 从未设置 windowScene（其源码无任何 scene 处理）。iOS 13+ 的 UIScene 架构下，
+  // 未关联 scene 的 UIWindow 不会渲染——浮层「创建成功（showOverlay resolve）」但
+  // 屏幕上永远看不到，表现为所有 toast 无提示（modal 走 VC present 所以正常）。
+  // 这里把浮层窗口挂到主 scene 上，再提到 Alert 之上。
+  // windowScene 为 nil 的窗口不在 scene.windows 里，需要经兼容层 windows 列表找到。
+  NSMutableArray<UIWindow *> *windows = [NSMutableArray arrayWithArray:targetScene.windows];
+  for (UIWindow *window in UIApplication.sharedApplication.windows) {
+    if (![windows containsObject:window]) [windows addObject:window];
+  }
+  for (UIWindow *window in windows) {
+    if (!LXIsRNNOverlayWindow(window)) continue;
+    if (window.windowScene == nil) window.windowScene = targetScene;
+    window.windowLevel = UIWindowLevelAlert + 1;
+    window.hidden = NO;
   }
 }
 
@@ -5803,12 +5826,9 @@ RCT_REMAP_METHOD(selectFolder, selectFolderWithResolver:(RCTPromiseResolveBlock)
     activityViewController.popoverPresentationController.sourceRect = CGRectMake(CGRectGetMidX(controller.view.bounds), CGRectGetMaxY(controller.view.bounds), 0, 0);
     activityViewController.popoverPresentationController.permittedArrowDirections = UIPopoverArrowDirectionDown;
   }
-  RCTPromiseResolveBlock resolve = self.shareResolve;
-  self.shareResolve = nil;
-  self.shareReject = nil;
-  [controller presentViewController:activityViewController animated:YES completion:^{
-    if (resolve != nil) resolve(nil);
-  }];
+  // resolve 不在这里调用：面板刚弹出时 JS 若弹「导出成功」会被面板遮住、
+  // 关闭后用户看不到任何反馈。改为在 completionWithItemsHandler（面板关闭）里 resolve。
+  [controller presentViewController:activityViewController animated:YES completion:nil];
 }
 
 // 系统分享面板（UIActivityViewController），用于"导出/保存"场景
@@ -5822,7 +5842,7 @@ RCT_REMAP_METHOD(shareFile, shareFile:(NSString *)filePath resolver:(RCTPromiseR
     }
     // 面板已在展示：忽略重复请求，避免连点导出叠加多层面板。
     if (self.shareController != nil && self.shareController.presentingViewController != nil) {
-      resolve(nil);
+      resolve(@{ @"completed": @(NO), @"busy": @(YES) });
       return;
     }
 
@@ -5830,9 +5850,16 @@ RCT_REMAP_METHOD(shareFile, shareFile:(NSString *)filePath resolver:(RCTPromiseR
     UIActivityViewController *activityViewController = [[UIActivityViewController alloc] initWithActivityItems:@[fileURL] applicationActivities:nil];
     // 分享面板关闭后恢复主窗口为 key 并重新开启交互（兜底，真正修复依赖 JS 侧先卸载 RN Modal）。
     // 同样避免 typeof：直接捕获 self，由下面的 self.shareController = nil 在面板关闭时打破引用环。
+    // 同时在这里（而不是 present completion）resolve：JS 侧的「导出成功」提示必须等到用户
+    // 完成/取消分享、面板真正关闭之后才出现，否则成功 toast 会显示在面板下面被遮住，
+    // 用户关闭面板后得不到任何反馈（备份页「导出后什么提示都没有」的根因）。
     activityViewController.completionWithItemsHandler = ^(UIActivityType __nullable activityType, BOOL completed, NSArray * __nullable returnedItems, NSError * __nullable activityError) {
       LXEnsureKeyWindow();
       self.shareController = nil;
+      RCTPromiseResolveBlock resolve = self.shareResolve;
+      self.shareResolve = nil;
+      self.shareReject = nil;
+      if (resolve != nil) resolve(@{ @"completed": @(completed), @"activityType": activityType ?: @"" });
     };
     self.shareController = activityViewController;
     self.shareResolve = resolve;
@@ -6561,8 +6588,8 @@ RCT_REMAP_METHOD(setNowPlayingLyrics, setNowPlayingLyrics:(NSArray *)lines resol
 // snapshotAtMs / ageMs：快照时间补偿（见 LXReanchorNowPlayingLyric），消除桥接
 // 往返被钉进锚点造成的灵动岛/控制中心歌词恒定滞后。
 RCT_REMAP_METHOD(reanchorNowPlayingLyric, reanchorNowPlayingLyric:(double)positionMs
-                  snapshotAtMs:(NSNumber *)snapshotAtMs
-                  ageMs:(NSNumber *)ageMs
+                  snapshotAtMs:(NSNumber * _Nonnull)snapshotAtMs
+                  ageMs:(NSNumber * _Nonnull)ageMs
                   resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
   dispatch_async(dispatch_get_main_queue(), ^{
     LXReanchorNowPlayingLyric(positionMs, snapshotAtMs.doubleValue, ageMs.doubleValue);
@@ -6794,6 +6821,34 @@ RCT_EXPORT_MODULE();
 RCT_EXPORT_METHOD(exitApp) {
   // iOS 禁止程序化退出（违反 HIG，有审核风险）；JS 侧实际走 BackHandler.exitApp（iOS no-op），
   // 此方法保留为 no-op 防止误用
+}
+
+// 「不接受许可协议」流程：清除 App 全部本地数据后彻底结束进程。
+// 拒绝协议 = 不可使用，数据必须一并清掉，否则下次启动仍会带着旧数据直接进主界面。
+// 注意：exit(0) 违反 Apple HIG、有审核风险，仅适用于自签/侧载分发版本。
+RCT_EXPORT_METHOD(clearAppDataAndExit) {
+  // 主线程执行：与 UI/系统状态同步收尾，退出前给文件删除留出完成时间
+  dispatch_async(dispatch_get_main_queue(), ^{
+    // NSUserDefaults 由 cfprefsd 进程代管：不先移除持久域的话，删掉 plist 后它仍会把
+    // 内存里的旧值重新落盘，设置类数据会「复活」
+    NSString *bundleId = [NSBundle mainBundle].bundleIdentifier;
+    if (bundleId.length > 0) {
+      [[NSUserDefaults standardUserDefaults] removePersistentDomainForName:bundleId];
+      [[NSUserDefaults standardUserDefaults] synchronize];
+    }
+    // 清空沙盒三大数据目录的内容：
+    // Documents/Library/tmp 覆盖 AsyncStorage（数据库/文件）、下载的音乐、封面与各类缓存
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *home = NSHomeDirectory();
+    for (NSString *sub in @[@"Documents", @"Library", @"tmp"]) {
+      NSString *dir = [home stringByAppendingPathComponent:sub];
+      NSArray<NSString *> *items = [fm contentsOfDirectoryAtPath:dir error:nil];
+      for (NSString *item in items) {
+        [fm removeItemAtPath:[dir stringByAppendingPathComponent:item] error:nil];
+      }
+    }
+    exit(0);
+  });
 }
 
 // 屏幕常亮：播放歌词/横屏详情页时保持屏幕不熄灭（idleTimerDisabled）

@@ -2,6 +2,7 @@ import { memo, type ComponentProps } from 'react'
 import { Text, type TextProps as _TextProps, StyleSheet, Animated, type ColorValue, type TextStyle } from 'react-native'
 import { useTextShadow, useTheme } from '@/store/theme/hook'
 import { setSpText } from '@/utils/pixelRatio'
+import { designTypography } from '@/theme/DesignTokens'
 import { useAnimateColor } from '@/utils/hooks/useAnimateColor'
 import { DEFAULT_DURATION, useAnimateNumber } from '@/utils/hooks/useAnimateNumber'
 
@@ -28,7 +29,7 @@ export interface TextProps extends _TextProps {
 //   }
 // }
 
-export default memo(({ style, size = 15, color, children, ...props }: TextProps) => {
+export default memo(({ style, size = designTypography.body, color, children, ...props }: TextProps) => {
   const theme = useTheme()
   const textShadow = useTextShadow()
   style = StyleSheet.compose(textShadow ? {

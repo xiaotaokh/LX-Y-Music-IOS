@@ -1,9 +1,9 @@
 import { memo, useCallback } from 'react'
-import { View, TouchableOpacity } from 'react-native'
+import { View } from 'react-native'
 
-import { Icon } from '@/components/common/Icon'
 import { pop } from '@/navigation'
 import StatusBar from '@/components/common/StatusBar'
+import BackPill from '@/components/common/BackPill'
 import { useI18n } from '@/lang'
 import { createStyle } from '@/utils/tools'
 import Text from '@/components/common/Text'
@@ -29,15 +29,12 @@ export default memo(({ musicInfo }: { musicInfo: LX.Music.MusicInfo }) => {
     <View style={{ height: HEADER_HEIGHT + statusBarHeight, paddingTop: statusBarHeight }}>
       <StatusBar />
       <View style={{ ...styles.container }}>
-        <TouchableOpacity onPress={back} style={{ ...styles.button, width: HEADER_HEIGHT }}>
-          <Icon name="chevron-left" size={18} />
-        </TouchableOpacity>
-        <Text numberOfLines={1} size={16} style={styles.title}>
+        <BackPill onPress={back} />
+        <Text numberOfLines={1} size={17} style={styles.title}>
           {t('comment_title', { name: musicInfo.name, singer: musicInfo.singer })}
         </Text>
-        {/* <TouchableOpacity onPress={back} style={{ ...styles.button }}>
-          <Icon name="available_updates" style={{ color: theme.normal }} size={24} />
-        </TouchableOpacity> */}
+        {/* 与左侧返回胶囊等宽的占位，保证标题视觉居中 */}
+        <View style={styles.spacer} />
       </View>
     </View>
   )
@@ -48,22 +45,14 @@ const styles = createStyle({
     flexDirection: 'row',
     alignItems: 'center',
     height: '100%',
-    paddingRight: 40,
-    // backgroundColor: 'rgba(255, 255, 255, 0.5)',
+    paddingHorizontal: 12,
   },
-  button: {
-    // paddingLeft: 10,
-    // paddingRight: 10,
-    width: '100%',
-    justifyContent: 'center',
-    alignItems: 'center',
+  spacer: {
+    width: 52,
   },
   title: {
     flex: 1,
     textAlign: 'center',
-  },
-  icon: {
-    paddingLeft: 4,
-    paddingRight: 4,
+    fontWeight: '700',
   },
 })

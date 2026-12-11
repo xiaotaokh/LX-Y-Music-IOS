@@ -99,7 +99,7 @@ export default memo(({ componentId, albums, loading, hasMore, onLoadMore, onRefr
           ListFooterComponent={listFooter}
           refreshControl={
             <RefreshControl
-              colors={[theme['c-primary']]}
+              colors={[theme['c-primary']]} tintColor={theme['c-primary']}
               refreshing={loading && albums.length === 0}
               onRefresh={onRefresh}
             />

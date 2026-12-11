@@ -1,13 +1,11 @@
-// screens/Home/Views/Setting/settings/List/IsAutoSaveDailyRec.tsx
-import { updateSetting } from '@/core/common'
-import { useI18n } from '@/lang'
-import { createStyle } from '@/utils/tools'
 import { memo } from 'react'
-import { View } from 'react-native'
+import { useI18n } from '@/lang'
 import { useSettingValue } from '@/store/setting/hook'
-import CheckBoxItem from '../../components/CheckBoxItem'
+import { updateSetting } from '@/core/common'
+import SwitchRow from '../Basic/components/SwitchRow'
 
-export default memo(() => {
+// 说明走 SwitchRow 自带的 ⓘ 弹窗（helpDesc），与原先手写 tipDialog 的内容一致。
+export default memo(({ isLast = false }: { isLast?: boolean }) => {
   const t = useI18n()
   const isAutoSaveDailyRec = useSettingValue('list.isAutoSaveDailyRec')
   const setAutoSaveDailyRec = (enable: boolean) => {
@@ -15,19 +13,12 @@ export default memo(() => {
   }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem
-        check={isAutoSaveDailyRec}
-        onChange={setAutoSaveDailyRec}
-        label={t('setting_list_auto_save_daily_rec')}
-        helpDesc={t('setting_list_auto_save_daily_rec_tip')}
-      />
-    </View>
+    <SwitchRow
+      label={t('setting_list_auto_save_daily_rec')}
+      helpDesc={t('setting_list_auto_save_daily_rec_tip')}
+      value={isAutoSaveDailyRec}
+      onChange={setAutoSaveDailyRec}
+      isLast={isLast}
+    />
   )
-})
-
-const styles = createStyle({
-  content: {
-    marginTop: 5,
-  },
 })

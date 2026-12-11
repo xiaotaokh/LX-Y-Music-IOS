@@ -17,6 +17,34 @@ const sharedIRBridgeSource = fs.readFileSync(path.join(rootPath, 'patches/ios/LX
 /** @type {PatchTarget[]} */
 const patchTargets = [
   {
+    // iOS 13+ 的 UIScene 架构下，未关联 UIWindowScene 的窗口不会渲染。RNN 7.39 用
+    // initWithFrame 创建 overlay 浮层窗口且从不设置 scene，导致 showOverlay 的窗口永不
+    // 显示——项目内所有 toast 无提示的根因（modal 走 VC present 所以正常）。创建时即挂到
+    // 前台活跃 scene。配套兜底见 AppDelegate.mm 的 LXRaiseOverlayWindows。
+    filePath: 'node_modules/react-native-navigation/lib/ios/RNNCommandsHandler.m',
+    changes: [
+      {
+        from: `      UIWindow *overlayWindow =
+          [[RNNOverlayWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
+      overlayWindow.rootViewController = weakOverlayVC;`,
+        to: `      UIWindow *overlayWindow =
+          [[RNNOverlayWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
+      // LX: iOS 13+ 的 UIScene 架构下，未关联 UIWindowScene 的窗口不会渲染。RNN 7.39
+      // 用 initWithFrame 创建浮层窗口且从不设置 scene，导致 overlay 永不显示
+      // （项目内所有 toast 无提示的根因）。创建时挂到前台活跃 scene。
+      for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
+        if (![scene isKindOfClass:[UIWindowScene class]]) continue;
+        UIWindowScene *windowScene = (UIWindowScene *)scene;
+        if (windowScene.activationState == UISceneActivationStateForegroundActive) {
+          overlayWindow.windowScene = windowScene;
+          break;
+        }
+      }
+      overlayWindow.rootViewController = weakOverlayVC;`,
+      },
+    ],
+  },
+  {
     filePath: 'node_modules/react-native-track-player/ios/RNTrackPlayer/RNTrackPlayer.swift',
     changes: [
       {

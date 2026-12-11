@@ -2,6 +2,7 @@ import Text from '@/components/common/Text'
 import { useI18n } from '@/lang'
 import { useSettingValue } from '@/store/setting/hook'
 import { useTheme } from '@/store/theme/hook'
+import { useBottomOverlayInset } from '@/store/common/hook'
 import { createStyle } from '@/utils/tools'
 import { designSpacing } from '@/theme/DesignTokens'
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState, type ReactElement } from 'react'
@@ -28,6 +29,7 @@ export default forwardRef<BlankViewType, BlankViewProps>(({ header, onSearch }, 
   const isShowHistorySearch = useSettingValue('search.isShowHistorySearch')
   const t = useI18n()
   const theme = useTheme()
+  const bottomInset = useBottomOverlayInset()
 
   const cardStyle = useMemo(
     () => ({
@@ -61,7 +63,7 @@ export default forwardRef<BlankViewType, BlankViewProps>(({ header, onSearch }, 
     isShowHotSearch || isShowHistorySearch ? (
       <ScrollView>
         {header}
-        <View style={styles.content}>
+        <View style={[styles.content, { paddingBottom: bottomInset }]}>
           {isShowHotSearch ? (
             <View style={cardStyle}>
               <HotSearch ref={hotSearchRef} onSearch={onSearch} />
@@ -86,8 +88,11 @@ export default forwardRef<BlankViewType, BlankViewProps>(({ header, onSearch }, 
 
 const styles = createStyle({
   content: {
-    paddingBottom: 180,
     paddingHorizontal: designSpacing.lg,
+    // 与上方「搜索平台」胶囊行的间距：HeaderBar 的 platformContent 只留 4pt
+    // （那是给搜索结果页的二级分类刻意收小的，不能改），空白页若不补这段，
+    // 平台行会直接贴住热门搜索 / 历史搜索卡片。补 md(16) 与页内卡片间距同档。
+    paddingTop: designSpacing.md,
   },
   welcome: {
     flex: 1,

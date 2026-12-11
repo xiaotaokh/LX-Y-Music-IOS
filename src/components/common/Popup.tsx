@@ -201,7 +201,7 @@ export default forwardRef<PopupType, PopupProps>(
         onHide={onHide}
         keyHide={keyHide}
         bgHide={bgHide}
-        bgColor="rgba(50,50,50,.2)"
+        bgColor="rgba(0,0,0,0.3)"
         ref={modalRef}
       >
         <View

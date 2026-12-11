@@ -46,7 +46,7 @@ const SectionHeader = memo(({ title, actionLabel, onPressAction }: SectionHeader
 
   return (
     <View style={styles.container}>
-      <Text style={titleStyle} size={designTypography.title} numberOfLines={1}>{title}</Text>
+      <Text style={titleStyle} size={17} numberOfLines={1}>{title}</Text>
       {actionLabel ? (
         <Pressable onPress={onPressAction} hitSlop={12}>
           <Text style={actionStyle} size={designTypography.caption}>{actionLabel}</Text>

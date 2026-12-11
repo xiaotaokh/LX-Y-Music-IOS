@@ -1,13 +1,19 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
-import { View } from 'react-native'
-import SubTitle from '../../components/SubTitle'
-import Button from '../../components/Button'
+import { StyleSheet, View } from 'react-native'
+
 import Text from '@/components/common/Text'
+import { Icon } from '@/components/common/Icon'
+import { SvgIcon } from '@/components/common/SvgIcon'
 import { confirmDialog, createStyle, toast } from '@/utils/tools'
+import { useTheme } from '@/store/theme/hook'
 import music from '@/utils/musicSdk'
 import { getPlaylistIndex, getCachedPlaylistIndexCount } from '@/core/playlistIndex'
 import { getSonglistDetailCacheSummary } from '@/utils/data/songlistDetail'
 import settingState from '@/store/setting/state'
+import { designRadius, designSpacing } from '@/theme/DesignTokens'
+import Button from '../../components/Button'
+import SettingTip from '../List/components/SettingTip'
+import SettingsCard from './components/SettingsCard'
 
 /**
  * cookie 歌单（我的歌单）缓存与手动同步。
@@ -23,6 +29,9 @@ import settingState from '@/store/setting/state'
  *   ① 歌单索引（playlistIndexCache）= 歌单**列表本身**，由「刷新歌单」写入；
  *   ② 歌单详情（songlistDetailCache）= 每张歌单里的**歌曲**，打开歌单时才写入。
  * 旧实现只统计 ② → 只刷新了列表、还没进过任何歌单时，永远显示 0 张 · 0 首。
+ *
+ * ⚠️ 上面这套「索引 / 详情分开统计」的文案是 scripts/sim-playlist-cache-sync.js
+ *    的结构不变量（锚点见该脚本），下面的行文案与刷新提示字符串不得改写。
  */
 
 const COOKIE_SOURCES = [
@@ -45,7 +54,34 @@ interface Row {
   songCount: number
 }
 
+// 状态徽标：未登录 = 中性灰；已登录 = 主题色浅底（不硬编码设计稿绿色）。
+const StatusBadge = ({ loggedIn }: { loggedIn: boolean }) => {
+  const theme = useTheme()
+  return (
+    <View
+      style={[
+        styles.badge,
+        loggedIn
+          ? {
+              backgroundColor: theme['c-primary-light-900-alpha-200'],
+              borderColor: theme['c-border-background'],
+            }
+          : {
+              backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.05)',
+              borderColor: theme['c-border-background'],
+            },
+      ]}
+    >
+      {/* 徽标文字走正文色：c-primary 在白卡上仅 2.5~3.2:1，11pt 字号看不清 */}
+      <Text size={11} color={theme['c-font']}>
+        {loggedIn ? '已登录' : '未登录'}
+      </Text>
+    </View>
+  )
+}
+
 export default memo(() => {
+  const theme = useTheme()
   const [rows, setRows] = useState<Row[]>([])
   const [syncingSource, setSyncingSource] = useState<LX.OnlineSource | 'all' | null>(null)
   const syncing = syncingSource != null
@@ -131,64 +167,131 @@ export default memo(() => {
     })
   }, [syncing, rows, refreshOne, refreshStats])
 
+  const titleIcon = useMemo(() => (
+    <View style={styles.titleIconWrap}>
+      <SvgIcon name="refresh" size={14} color={theme['c-font']} />
+    </View>
+  ), [theme])
+
   return (
-    <SubTitle title="cookie 歌单缓存与同步">
-      <View style={styles.info}>
-        <Text size={12}>
-          登录平台后，「我的歌单」第一次点开时刷新并缓存歌单列表（索引），之后打开直接读缓存；
-          点开某张歌单时会缓存它的歌曲（详情）。需要更新列表时点下面的「刷新歌单」。
-        </Text>
-        {cachedInfo.length
-          ? (
-            <Text size={12}>
-              已缓存 歌单索引 {cachedInfo.reduce((n, row) => n + row.indexCount, 0)} 张 ·
-              歌单详情 {cachedInfo.reduce((n, row) => n + row.playlistCount, 0)} 张 / {cachedInfo.reduce((n, row) => n + row.songCount, 0)} 首
-            </Text>
-            )
-          : null}
-      </View>
-      {rows.map(row => (
-        <View key={row.source} style={styles.row}>
-          <Text size={12} style={styles.rowLabel} numberOfLines={2}>
-            {sourceName(row.source)}歌单（cookie）：{row.loggedIn
-              ? `索引 ${row.indexCount} 张 · 详情 ${row.playlistCount} 张 / ${row.songCount} 首`
-              : '未登录'}
-          </Text>
-          <Button
-            disabled={syncing || !row.loggedIn}
-            onPress={() => { handleRefresh(row.source) }}
-          >
-            {syncingSource === row.source ? '刷新中...' : '刷新歌单'}
-          </Button>
+    <>
+      <SettingsCard title="COOKIE 歌单缓存与同步" titleIcon={titleIcon}>
+        <View style={styles.tipWrap}>
+          <SettingTip>
+            登录平台后，「我的歌单」第一次点开时刷新并缓存歌单列表（索引），之后打开直接读缓存；点开某张歌单时会缓存它的歌曲（详情）。需要更新列表时点下面的「刷新歌单」。
+          </SettingTip>
+          {cachedInfo.length
+            ? (
+              <Text size={12} color={theme['c-600']} style={styles.summary}>
+                已缓存 歌单索引 {cachedInfo.reduce((n, row) => n + row.indexCount, 0)} 张 ·
+                歌单详情 {cachedInfo.reduce((n, row) => n + row.playlistCount, 0)} 张 / {cachedInfo.reduce((n, row) => n + row.songCount, 0)} 首
+              </Text>
+              )
+            : null}
         </View>
-      ))}
-      <View style={styles.btnRow}>
-        <Button disabled={syncing} onPress={handleRefreshAll}>
-          {syncingSource === 'all' ? '同步中...' : '全部同步'}
+        {rows.map((row, index) => (
+          <View
+            key={row.source}
+            style={[
+              styles.row,
+              index !== rows.length - 1
+                ? { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme['c-border-background'] }
+                : null,
+            ]}
+          >
+            <View style={styles.rowMain}>
+              <View style={styles.rowTitleRow}>
+                <Text size={15} style={styles.rowLabel} color={theme['c-font']} numberOfLines={1}>
+                  {sourceName(row.source)}歌单 (cookie)
+                </Text>
+                <StatusBadge loggedIn={row.loggedIn} />
+              </View>
+              {row.loggedIn
+                ? (
+                  <Text size={12} color={theme['c-600']} style={styles.rowDesc}>
+                    {`索引 ${row.indexCount} 张 · 详情 ${row.playlistCount} 张 / ${row.songCount} 首`}
+                  </Text>
+                  )
+                : null}
+            </View>
+            <Button
+              variant="outline"
+              compact
+              disabled={syncing || !row.loggedIn}
+              onPress={() => { handleRefresh(row.source) }}
+            >
+              {syncingSource === row.source ? '刷新中...' : '刷新歌单'}
+            </Button>
+          </View>
+        ))}
+      </SettingsCard>
+      <View style={styles.footer}>
+        <Button variant="solid" disabled={syncing} onPress={handleRefreshAll}>
+          <View style={styles.syncAllInner}>
+            {/* solid 形态是无底色 + 主题色描边：图标可用主题色（非图形元素门槛 3:1），
+                文字必须走正文色（c-primary 在白卡仅 2.5~3.2:1） */}
+            {syncingSource === 'all'
+              ? <Icon name="list-loop" size={14} color={theme['c-primary']} />
+              : <SvgIcon name="refresh" size={14} color={theme['c-primary']} />}
+            <Text size={14} style={styles.label} color={theme['c-font']}>
+              {syncingSource === 'all' ? '同步中...' : '全部同步'}
+            </Text>
+          </View>
         </Button>
       </View>
-    </SubTitle>
+    </>
   )
 })
 
 const styles = createStyle({
-  info: {
-    marginBottom: 5,
-    gap: 2,
+  titleIconWrap: {
+    marginRight: 6,
+  },
+  tipWrap: {
+    paddingTop: designSpacing.md,
+  },
+  summary: {
+    marginBottom: designSpacing.sm,
+    lineHeight: 18,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 2,
+    paddingVertical: designSpacing.sm,
+    gap: designSpacing.sm,
+  },
+  rowMain: {
+    flex: 1,
+    gap: 3,
+  },
+  rowTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: designSpacing.xs,
   },
   rowLabel: {
-    flex: 1,
-    marginRight: 8,
+    fontWeight: '600',
+    flexShrink: 1,
   },
-  btnRow: {
+  rowDesc: {
+    lineHeight: 17,
+  },
+  badge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: designRadius.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  footer: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginTop: 4,
+    marginBottom: designSpacing.lg,
+  },
+  syncAllInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  label: {
+    fontWeight: '600',
   },
 })

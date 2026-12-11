@@ -1,16 +1,13 @@
 import { memo, useCallback, useMemo } from 'react'
 
-import SubTitle from '../../components/SubTitle'
-import CheckBoxItem from '../../components/CheckBoxItem'
 import { useI18n } from '@/lang'
-import { useTheme } from '@/store/theme/hook'
 import { useSettingValue } from '@/store/setting/hook'
 import { updateSetting } from '@/core/common'
 import { useMyList } from '@/store/list/hook'
 import { LIST_IDS } from '@/config/constant'
-import Text from '@/components/common/Text'
-import { createStyle } from '@/utils/tools'
-import { designSpacing } from '@/theme/DesignTokens'
+import CheckRow from '../Basic/components/CheckRow'
+import SettingsCard from '../Basic/components/SettingsCard'
+import SettingTip from './components/SettingTip'
 
 const PLATFORM_ITEM_IDS = [
   'nav_my_playlist',
@@ -20,9 +17,10 @@ const PLATFORM_ITEM_IDS = [
   'nav_subscribed_albums',
 ] as const
 
+// 「我的页列表显示」分组：与其它设置页统一为 SettingsCard（卡头标题在卡内）
+// + Basic/CheckRow（右侧勾选框）的行语言，说明提示框放在卡片顶部。
 export default memo(() => {
   const t = useI18n()
-  const theme = useTheme()
   const allList = useMyList()
   const visibility = useSettingValue('list.myListVisibility')
 
@@ -50,35 +48,21 @@ export default memo(() => {
     })
   }, [visibility])
 
-  return (
-    <SubTitle title={t('setting_list_my_list_visibility')}>
-      <Text style={styles.tip} size={12} color={theme['c-font-label']}>
-        {t('setting_list_my_list_visibility_tip')}
-      </Text>
-      {/* 每行本身就是整行卡片（CheckBoxItem），外层不再套一层边框卡片，
-          避免「卡片里再画边框」的双层容器，与页面其它开关行保持一致。 */}
-      {listItems.map((item) => (
-        <CheckBoxItem
-          key={item.id}
-          check={visibility[item.id] ?? true}
-          label={item.name}
-          onChange={(visible) => { handleChange(item.id, visible) }}
-        />
-      ))}
-      {platformItems.map((item) => (
-        <CheckBoxItem
-          key={item.id}
-          check={visibility[item.id] ?? true}
-          label={item.name}
-          onChange={(visible) => { handleChange(item.id, visible) }}
-        />
-      ))}
-    </SubTitle>
-  )
-})
+  const rows = useMemo(() => [...listItems, ...platformItems], [listItems, platformItems])
 
-const styles = createStyle({
-  tip: {
-    marginBottom: designSpacing.sm,
-  },
+  return (
+    <SettingsCard title={t('setting_list_my_list_visibility')}>
+      <SettingTip>{t('setting_list_my_list_visibility_tip')}</SettingTip>
+      {rows.map((item, index) => (
+        <CheckRow
+          key={item.id}
+          label={item.name}
+          checked={visibility[item.id] ?? true}
+          onPress={() => { handleChange(item.id, !(visibility[item.id] ?? true)) }}
+          role="checkbox"
+          isLast={index === rows.length - 1}
+        />
+      ))}
+    </SettingsCard>
+  )
 })

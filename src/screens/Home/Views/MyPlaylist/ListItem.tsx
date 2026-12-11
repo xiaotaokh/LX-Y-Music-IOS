@@ -65,7 +65,10 @@ export default memo(({ item, onPress, onHeartbeatPress, onMenuPress }: { item: a
       <View style={styles.info}>
         <Text size={16} numberOfLines={2} color={theme['c-font']} style={{ fontWeight: '700' }}>{item.name}</Text>
         {item.trackCount > 0 ? (
-          <Text size={12} color={theme['c-font-label']}>{item.trackCount} 首</Text>
+          // 曲目数走 c-650：卡片是带主题色的淡底（浅色主题 ≈ rgb(238,247,242)），
+          // 旧的 c-font-label(=c-450) 在这层底上只有 2.54:1，深色主题也才 3.18:1 ——
+          // 12pt 小字完全糊掉。c-650 两种主题、两种底色实测 4.60~4.72:1，达到正文标准。
+          <Text size={12} color={theme['c-650']}>{item.trackCount} 首</Text>
         ) : null}
       </View>
       {item.name.endsWith('喜欢的音乐') && onHeartbeatPress && (
@@ -85,7 +88,7 @@ export default memo(({ item, onPress, onHeartbeatPress, onMenuPress }: { item: a
             handleMenuPress()
           }}
         >
-          <Icon name="dots-vertical" color={theme['c-font-label']} size={20} />
+          <Icon name="dots-vertical" color={theme['c-650']} size={20} />
         </TouchableOpacity>
       )}
     </TouchableOpacity>
@@ -99,7 +102,7 @@ const styles = createStyle({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: designSpacing.md,
-    marginHorizontal: designSpacing.md,
+    marginHorizontal: designSpacing.lg,
     marginBottom: designSpacing.sm,
     borderRadius: designRadius.md,
     overflow: 'hidden',

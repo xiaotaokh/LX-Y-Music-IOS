@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState, useMemo, useCallback } from 'react'
 import { View, BackHandler, TouchableOpacity } from 'react-native'
-import MusicList, { type MusicListType } from './MusicList'
 import { type ListInfoItem } from '@/store/songlist/state'
-import { ListInfoContext } from './state'
-import ActionBar from './ActionBar'
 import Image from '@/components/common/Image'
 import Text from '@/components/common/Text'
 import { NAV_SHEAR_NATIVE_IDS, COMPONENT_IDS } from '@/config/constant'
@@ -26,14 +23,17 @@ import LandscapeDetailLayout from '@/components/layout/LandscapeDetailLayout'
 import PageContent from '@/components/common/PageContent'
 import SwipeBackArea from '@/components/common/SwipeBackArea'
 import { usePlayerMusicInfo } from '@/store/player/hook.ts'
-import { useStatusbarHeight } from '@/store/common/hook'
+import { useSafeAreaTop } from '@/store/common/hook'
+import ActionBar from './ActionBar'
+import { ListInfoContext } from './state'
+import MusicList, { type MusicListType } from './MusicList'
 import MusicInfoOnline = LX.Music.MusicInfoOnline
 
 const IMAGE_WIDTH = scaleSizeW(104)
 
 const ListHeader = ({ detailInfo, info, onBack, showSearchBar, searchText, isFuzzySearch, onToggleSearch, onSearchTextChanged, onToggleSearchMode }: { detailInfo: DetailInfo, info: ListInfoItem, onBack?: () => void, showSearchBar: boolean, searchText: string, isFuzzySearch: boolean, onToggleSearch: () => void, onSearchTextChanged: (text: string) => void, onToggleSearchMode: () => void }) => {
   const theme = useTheme()
-  const statusBarHeight = useStatusbarHeight()
+  const safeAreaTop = useSafeAreaTop()
   const loggedInUserId = useWyUid()
   const isSubscribed = useIsWyPlaylistSubscribed(info.id)
 
@@ -71,12 +71,12 @@ const ListHeader = ({ detailInfo, info, onBack, showSearchBar, searchText, isFuz
     <>
       {/* 内嵌在歌单/搜索等 Home 子页面时没有共享页头兜底状态栏，需自行让出状态栏高度；
           独立 push 模式由 RNN safeAreaInsets 负责顶部安全区，再叠加会出现大段空白 */}
-      <View style={{ ...styles.listHeaderContainer, paddingTop: onBack ? statusBarHeight : 0 }}>
+      <View style={{ ...styles.listHeaderContainer, paddingTop: onBack ? safeAreaTop : 0 }}>
         <View style={styles.headerContent}>
           <View style={{ ...styles.listItemImg, width: IMAGE_WIDTH, height: IMAGE_WIDTH }}>
             {info.isFavorites ? (
               <View style={{ ...styles.favoritesPlaceholder, backgroundColor: theme['c-primary-background'] }}>
-                <Icon name="love-filled" color="#FF4D6A" size={36} />
+                <Icon name="love-filled" color={theme['c-liked']} size={36} />
               </View>
             ) : (
               <Image
@@ -100,13 +100,15 @@ const ListHeader = ({ detailInfo, info, onBack, showSearchBar, searchText, isFuz
             </Text>
             <View style={styles.descContainer}>
               <View style={{ flexGrow: 1, flexShrink: 1 }}>
-                <Text size={designTypography.caption} color={theme['c-font-label']} numberOfLines={3}>
+                {/* c-font-label(=c-450) 在白底只有 3.11:1，13pt 简介读起来发灰；
+                    换 c-650 后浅色 5.02:1 / 深色 6.20:1，达到正文标准 */}
+                <Text size={designTypography.caption} color={theme['c-650']} numberOfLines={3}>
                   {detailInfo.desc}
                 </Text>
               </View>
               {showSubscribeButton && (
                 <TouchableOpacity style={styles.subscribeButton} onPress={toggleSubscribe}>
-                  <Icon name={isSubscribed ? 'love-filled' : 'love'} color={isSubscribed ? theme['c-liked'] : theme['c-font-label']} size={20} />
+                  <Icon name={isSubscribed ? 'love-filled' : 'love'} color={isSubscribed ? theme['c-liked'] : theme['c-650']} size={20} />
                 </TouchableOpacity>
               )}
             </View>
@@ -115,7 +117,7 @@ const ListHeader = ({ detailInfo, info, onBack, showSearchBar, searchText, isFuz
             style={{ ...styles.searchIcon, backgroundColor: theme['c-primary-background'] }}
             onPress={onToggleSearch}
           >
-            <Icon name="search-2" size={20} color={theme['c-font-label']} />
+            <Icon name="search-2" size={20} color={theme['c-650']} />
           </TouchableOpacity>
         </View>
         {showSearchBar && (
@@ -129,9 +131,9 @@ const ListHeader = ({ detailInfo, info, onBack, showSearchBar, searchText, isFuz
             />
             <TouchableOpacity style={styles.searchModeButton} onPress={onToggleSearchMode}>
               {isFuzzySearch ? (
-                <Icon name="search-2" size={20} color={theme['c-font-label']} />
+                <Icon name="search-2" size={20} color={theme['c-650']} />
               ) : (
-                <SvgIcon name="fuzzy-search" size={24} color={theme['c-font-label']} />
+                <SvgIcon name="fuzzy-search" size={24} color={theme['c-650']} />
               )}
             </TouchableOpacity>
           </View>
@@ -143,6 +145,7 @@ const ListHeader = ({ detailInfo, info, onBack, showSearchBar, searchText, isFuz
 }
 
 export default ({ info, onBack, componentId, initialScrollToInfo }: { info: ListInfoItem, onBack?: () => void, componentId?: string, initialScrollToInfo: MusicInfoOnline | null }) => {
+  const theme = useTheme()
   const musicListRef = useRef<MusicListType>(null)
   const [detailInfo, setDetailInfo] = useState<DetailInfo>({
     name: info.name,
@@ -301,10 +304,31 @@ export default ({ info, onBack, componentId, initialScrollToInfo }: { info: List
   // 内嵌在 SongList/Search/TxPlaylist 等 Home 子页面时，外部已由 Home 的 PageContent 兜底，
   // 若再包一层 PageContent，其 SizeView 会按右侧面板尺寸覆写 windowSizeTools，
   // 导致 useHorizontalMode 误判为竖屏，iPad 横屏下详情页布局异常/跳动。
-  return onBack ? detailContent : <PageContent>{detailContent}</PageContent>
+  //
+  // ⚠️ 歌单二级页**不铺**任何底色，整页透明（内嵌模式与独立 push 模式一致）。
+  // 历史经过：曾按「底色透明度」(theme.cardOpacity) 铺过一层 c-content-background，
+  // 给歌单列表一个与设置页卡片同款的白底。但歌单二级页是整屏的大面积内容
+  // （大封面 + 操作栏 + 歌曲列表），铺一层白底在整个页面上实测观感并不好：
+  // 半透明白会整体罩住背景图，且这层白没有任何分层依据，看起来像蒙了一层雾。
+  // 因此改为完全透明，让背景图直接作为页面底色，文字直接压在图上；
+  // 也不再受「设置 - 主题设置 - 底色透明度」控制。
+  //
+  // detailRoot 本身保留（只是不带底色）：它提供 flex:1 的撑满容器，
+  // 让内嵌与独立 push 两种模式共用同一套子树结构。
+  const body = (
+    <View style={styles.detailRoot}>
+      {detailContent}
+    </View>
+  )
+  return onBack ? body : <PageContent>{body}</PageContent>
 }
 
 const styles = createStyle({
+  // 歌单详情根节点：只负责撑满，**不铺底色**。
+  // 歌单二级页整页透明，背景图直接作为页面底色（见上方 render 处的说明）。
+  detailRoot: {
+    flex: 1,
+  },
   listHeaderContainer: {
     flexDirection: 'column',
     flexWrap: 'nowrap',
@@ -314,7 +338,8 @@ const styles = createStyle({
     flexGrow: 0,
     flexShrink: 0,
     paddingHorizontal: designSpacing.md,
-    paddingTop: designSpacing.md,
+    // 顶部节奏统一：安全区（内嵌模式在容器上补）+ 8pt
+    paddingTop: designSpacing.xs,
   },
   listItemImg: {
     flexGrow: 0,
@@ -332,7 +357,7 @@ const styles = createStyle({
     paddingLeft: designSpacing.md,
   },
   name: {
-    fontWeight: '800',
+    fontWeight: '700',
   },
   playCount: {
     position: 'absolute',

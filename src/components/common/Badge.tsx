@@ -54,7 +54,7 @@ export default memo(({ type = 'normal', children }: { type?: BadgeType, children
   }, [type, theme])
 
   return (
-    <Text style={styles.text} size={9} color={colors.textColor}>
+    <Text style={styles.text} size={10} color={colors.textColor}>
       {children}
     </Text>
   )

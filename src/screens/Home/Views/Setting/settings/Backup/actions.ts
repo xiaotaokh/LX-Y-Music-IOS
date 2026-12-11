@@ -184,9 +184,14 @@ const importBackupData = async(data: LX.ConfigFile.AllDataV3['data']) => {
 
   if (data.settings) updateSetting(filterSensitiveSettingsForSync(data.settings))
 
+  // 内置音源不参与备份导入导出：这里只覆盖自定义源，内置源由启动流程保证始终存在。
+  // 旧版备份没有 userApis 字段时同样不动任何音源。
   if (data.userApis) await overwriteUserApis(data.userApis)
 
-  toast('部分设置需要重启后生效')
+  // 与 handleImportList 的「导入成功🎉」合并为一条：原来先弹「部分设置需要重启后生效」、
+  // 紧接着又弹「导入成功🎉」，两条提示重叠闪跳。返回 true 告知调用方已完成提示。
+  toast(global.i18n.t('setting_backup_part_import_list_tip_success') + '，部分设置需要重启后生效')
+  return true
 }
 
 const importPlayList = async(path: string) => {

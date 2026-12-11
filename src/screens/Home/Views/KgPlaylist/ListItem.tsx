@@ -49,7 +49,7 @@ export default memo(({ item, onPress, onMenuPress }: ListItemProps) => {
       <View style={styles.coverContainer}>
         {item.isFavorites ? (
           <View style={[styles.cover, styles.favoritesPlaceholder, { backgroundColor: theme['c-primary-background'] }]}>
-            <Icon name="love-filled" color="#FF4D6A" size={20} />
+            <Icon name="love-filled" color={theme['c-liked']} size={20} />
           </View>
         ) : (
           <Image url={item.cover} style={styles.cover} />
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: designSpacing.md,
-    marginHorizontal: designSpacing.md,
+    marginHorizontal: designSpacing.lg,
     marginBottom: designSpacing.sm,
     borderRadius: designRadius.md,
     overflow: 'hidden',

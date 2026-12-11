@@ -1,13 +1,11 @@
 import { memo } from 'react'
-import { View } from 'react-native'
 
-import CheckBoxItem from '../../components/CheckBoxItem'
-import { createStyle } from '@/utils/tools'
 import { useI18n } from '@/lang'
 import { updateSetting } from '@/core/common'
 import { useSettingValue } from '@/store/setting/hook'
+import SwitchRow from '../Basic/components/SwitchRow'
 
-export default memo(() => {
+export default memo(({ isLast }: { isLast?: boolean }) => {
   const t = useI18n()
   const isFontShadow = useSettingValue('theme.fontShadow')
   const setIsFontShadow = (isFontShadow: boolean) => {
@@ -15,19 +13,11 @@ export default memo(() => {
   }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem
-        check={isFontShadow}
-        label={t('setting_basic_theme_font_shadow')}
-        onChange={setIsFontShadow}
-      />
-    </View>
+    <SwitchRow
+      label={t('setting_basic_theme_font_shadow')}
+      value={isFontShadow}
+      onChange={setIsFontShadow}
+      isLast={isLast}
+    />
   )
-})
-
-const styles = createStyle({
-  content: {
-    marginTop: 5,
-    marginBottom: 15,
-  },
 })

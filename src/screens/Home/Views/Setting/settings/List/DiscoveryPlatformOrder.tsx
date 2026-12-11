@@ -1,7 +1,6 @@
 import { memo, useCallback, useMemo } from 'react'
-import { Pressable, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 
-import SubTitle from '../../components/SubTitle'
 import Text from '@/components/common/Text'
 import { useI18n } from '@/lang'
 import { useTheme } from '@/store/theme/hook'
@@ -11,7 +10,11 @@ import { createStyle } from '@/utils/tools'
 import { designRadius, designSpacing } from '@/theme/DesignTokens'
 import songlistState, { type Source } from '@/store/songlist/state'
 import { getDiscoveryPlatformOrder } from '@/config/constant'
+import SettingsCard from '../Basic/components/SettingsCard'
+import SettingTip from './components/SettingTip'
 
+// 推荐页平台排序：与其它设置页统一为 SettingsCard（卡头标题在卡内），
+// 说明框放在卡片顶部；卡片内每行 = 序号徽标 + 平台名 + 上/下移按钮。
 export default memo(() => {
   const t = useI18n()
   const theme = useTheme()
@@ -43,83 +46,73 @@ export default memo(() => {
   }, [orderedSources])
 
   return (
-    <SubTitle title={t('setting_list_discovery_platform_order')}>
-      <Text style={styles.tip} size={12} color={theme['c-font-label']}>
-        {t('setting_list_discovery_platform_order_tip')}
-      </Text>
-      <View style={{
-        ...styles.content,
-        backgroundColor: theme['c-primary-light-900-alpha-200'],
-        borderColor: theme['c-border-background'],
-      }}>
-        {orderedSources.map((source, index) => {
-          const isLast = index === orderedSources.length - 1
-          return (
-            <View key={source} style={styles.row}>
-              <View
-                style={[
-                  styles.badge,
-                  { backgroundColor: index === 0 ? theme['c-primary'] : theme['c-primary-background'] },
-                ]}
+    <SettingsCard title={t('setting_list_discovery_platform_order')}>
+      <SettingTip>{t('setting_list_discovery_platform_order_tip')}</SettingTip>
+      {orderedSources.map((source, index) => {
+        const isLast = index === orderedSources.length - 1
+        return (
+          <View
+            key={source}
+            style={[
+              styles.row,
+              !isLast ? { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme['c-border-background'] } : null,
+            ]}
+          >
+            <View
+              style={[
+                styles.badge,
+                { backgroundColor: index === 0 ? theme['c-primary'] : theme['c-primary-background'] },
+              ]}
+            >
+              <Text
+                size={12}
+                color={index === 0 ? theme['c-primary-light-1000'] : theme['c-font-label']}
               >
-                <Text
-                  size={12}
-                  color={index === 0 ? theme['c-primary-light-1000'] : theme['c-font-label']}
-                >
-                  {index + 1}
-                </Text>
-              </View>
-              <View style={styles.labelRow}>
-                <Text style={styles.label} size={15} color={theme['c-font']} numberOfLines={1}>
-                  {sourceLabel(source)}
-                </Text>
-                {index === 0 ? (
-                  <Text size={11} color={theme['c-primary']}>
-                    {t('setting_list_discovery_platform_order_default_badge')}
-                  </Text>
-                ) : null}
-              </View>
-              <Pressable
-                hitSlop={6}
-                style={[styles.actionBtn, { borderColor: theme['c-border-background'] }, index === 0 ? styles.actionDisabled : null]}
-                disabled={index === 0}
-                onPress={() => { moveSource(index, index - 1) }}
-                accessibilityRole="button"
-                accessibilityLabel={t('setting_list_discovery_platform_order_up')}
-              >
-                <Text size={14} color={index === 0 ? theme['c-350'] : theme['c-font']}>↑</Text>
-              </Pressable>
-              <Pressable
-                hitSlop={6}
-                style={[styles.actionBtn, { borderColor: theme['c-border-background'] }, isLast ? styles.actionDisabled : null]}
-                disabled={isLast}
-                onPress={() => { moveSource(index, index + 1) }}
-                accessibilityRole="button"
-                accessibilityLabel={t('setting_list_discovery_platform_order_down')}
-              >
-                <Text size={14} color={isLast ? theme['c-350'] : theme['c-font']}>↓</Text>
-              </Pressable>
+                {index + 1}
+              </Text>
             </View>
-          )
-        })}
-      </View>
-    </SubTitle>
+            <View style={styles.labelRow}>
+              <Text style={styles.label} size={14} color={theme['c-font']} numberOfLines={1}>
+                {sourceLabel(source)}
+              </Text>
+              {index === 0 ? (
+                <Text size={11} color={theme['c-primary']}>
+                  {t('setting_list_discovery_platform_order_default_badge')}
+                </Text>
+              ) : null}
+            </View>
+            <Pressable
+              hitSlop={6}
+              style={[styles.actionBtn, { borderColor: theme['c-border-background'] }, index === 0 ? styles.actionDisabled : null]}
+              disabled={index === 0}
+              onPress={() => { moveSource(index, index - 1) }}
+              accessibilityRole="button"
+              accessibilityLabel={t('setting_list_discovery_platform_order_up')}
+            >
+              <Text size={14} color={index === 0 ? theme['c-350'] : theme['c-font']}>↑</Text>
+            </Pressable>
+            <Pressable
+              hitSlop={6}
+              style={[styles.actionBtn, { borderColor: theme['c-border-background'] }, isLast ? styles.actionDisabled : null]}
+              disabled={isLast}
+              onPress={() => { moveSource(index, index + 1) }}
+              accessibilityRole="button"
+              accessibilityLabel={t('setting_list_discovery_platform_order_down')}
+            >
+              <Text size={14} color={isLast ? theme['c-350'] : theme['c-font']}>↓</Text>
+            </Pressable>
+          </View>
+        )
+      })}
+    </SettingsCard>
   )
 })
 
 const styles = createStyle({
-  tip: {
-    marginBottom: designSpacing.sm,
-  },
-  content: {
-    borderWidth: 1,
-    borderRadius: designRadius.md,
-    padding: designSpacing.sm,
-    gap: designSpacing.xs,
-  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
+    paddingVertical: designSpacing.sm,
     gap: designSpacing.sm,
   },
   badge: {
@@ -138,7 +131,7 @@ const styles = createStyle({
   },
   label: {
     flexShrink: 1,
-    fontWeight: '600',
+    fontWeight: '400',
   },
   actionBtn: {
     width: 30,

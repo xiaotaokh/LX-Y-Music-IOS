@@ -1,9 +1,19 @@
 import { memo, useMemo } from 'react'
-import { Pressable, ScrollView } from 'react-native'
+import { Image, Pressable, ScrollView } from 'react-native'
 import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
-import { designSpacing, designTypography } from '@/theme/DesignTokens'
+import { designSpacing } from '@/theme/DesignTokens'
 import Text from '@/components/common/Text'
+
+// 平台徽标：与搜索页平台行一致，使用各平台官方 App 图标
+const PLATFORM_ICONS: Partial<Record<string, ReturnType<typeof require>>> = {
+  kw: require('@/resources/images/platforms/kw.jpg'),
+  kg: require('@/resources/images/platforms/kg.jpg'),
+  tx: require('@/resources/images/platforms/tx.jpg'),
+  wy: require('@/resources/images/platforms/wy.jpg'),
+  mg: require('@/resources/images/platforms/mg.jpg'),
+  bilibili: require('@/resources/images/platforms/bilibili.jpg'),
+}
 
 export interface PlatformOption {
   id: string
@@ -33,12 +43,21 @@ const styles = createStyle({
     paddingRight: designSpacing.lg,
   },
   chip: {
-    height: 34,
+    // 与搜索页平台胶囊一致：图标 + 文案，选中主色填充
+    minHeight: 38,
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: designSpacing.md,
     marginRight: designSpacing.sm,
     borderRadius: 999,
-    justifyContent: 'center',
     borderWidth: 1,
+  },
+  // 平台官方 App 图标（圆角方形，近似 iOS 图标观感）
+  icon: {
+    width: 20,
+    height: 20,
+    borderRadius: 5,
+    marginRight: 7,
   },
   label: {
     fontWeight: '600',
@@ -58,7 +77,8 @@ const PlatformChips = memo(({ options, selectedId, onChange, noInset }: Platform
 
   const inactiveChipStyle = useMemo(
     () => ({
-      backgroundColor: theme['c-primary-light-900-alpha-300'],
+      // 与搜索页平台胶囊一致：白底 + 浅黑描边
+      backgroundColor: theme['c-content-background'],
       borderColor: theme['c-border-background'],
     }),
     [theme],
@@ -75,15 +95,17 @@ const PlatformChips = memo(({ options, selectedId, onChange, noInset }: Platform
     >
       {options.map((option) => {
         const isActive = option.id === selectedId
+        const iconSource = PLATFORM_ICONS[option.id]
         return (
           <Pressable
             key={option.id}
             style={[styles.chip, isActive ? activeChipStyle : inactiveChipStyle]}
             onPress={() => { onChange(option.id) }}
           >
+            {iconSource ? <Image source={iconSource} style={styles.icon} /> : null}
             <Text
               style={styles.label}
-              size={designTypography.body}
+              size={15}
               color={isActive ? theme['c-primary-light-1000'] : theme['c-font']}
               numberOfLines={1}
             >

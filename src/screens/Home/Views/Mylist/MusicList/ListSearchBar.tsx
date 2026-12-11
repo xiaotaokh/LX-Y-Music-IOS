@@ -60,8 +60,8 @@ const styles = createStyle({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingLeft: designSpacing.md,
-    paddingRight: designSpacing.sm,
+    paddingLeft: designSpacing.lg,
+    paddingRight: designSpacing.lg,
     // 与页头行同高，进出搜索时列表高度变化最小
     height: 44,
     borderBottomWidth: BorderWidths.normal,

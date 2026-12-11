@@ -10,7 +10,11 @@ import Text from '@/components/common/Text'
 import ListItem from './ListItem'
 import { useHorizontalMode } from '@/utils/hooks'
 import PageTopInset from '@/components/common/PageTopInset'
+import SwipeBackArea from '@/components/common/SwipeBackArea'
+import BackPill from '@/components/common/BackPill'
+import { setNavActiveId } from '@/core/common'
 import { useBottomOverlayInset } from '@/store/common/hook'
+import { designSpacing } from '@/theme/DesignTokens'
 
 type AlbumItem = ComponentProps<typeof ListItem>['item']
 
@@ -59,12 +63,26 @@ export default memo(() => {
     </View>
   ), [isHorizontal])
 
+  // 左缘侧滑返回推荐页（必须放在未登录提前 return 之前，保证 Hook 顺序稳定）
+  const handleBackToDiscovery = useCallback(() => {
+    setNavActiveId('nav_discovery')
+  }, [])
+
   // 未登录占位页必须放在所有 Hook 之后：提前 return 会让 Hook 调用数量随 cookie 有无而变化，
   // cookie 从空变为有值时 React 检测到 Hook 顺序不一致会直接抛错（rules-of-hooks 报的就是这处）。
   if (!cookie) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <Text>请先设置网易云 Cookie</Text>
+      <View style={{ flex: 1 }}>
+        <PageTopInset />
+        <View style={styles.titleRow}>
+          <Text style={styles.pageTitle} size={26} color={theme['c-font']}>网易收藏专辑</Text>
+          <View style={styles.flexSpacer} />
+          <BackPill onPress={handleBackToDiscovery} />
+        </View>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <Text>请先设置网易云 Cookie</Text>
+        </View>
+        <SwipeBackArea onBack={handleBackToDiscovery} />
       </View>
     )
   }
@@ -74,7 +92,16 @@ export default memo(() => {
       <FlatList
         onScrollBeginDrag={Keyboard.dismiss}
         data={subscribedAlbums}
-        ListHeaderComponent={PageTopInset}
+        ListHeaderComponent={(
+          <>
+            <PageTopInset />
+            <View style={styles.titleRow}>
+              <Text style={styles.pageTitle} size={26} color={theme['c-font']}>网易收藏专辑</Text>
+              <View style={styles.flexSpacer} />
+              <BackPill onPress={handleBackToDiscovery} />
+            </View>
+          </>
+        )}
         contentContainerStyle={{ paddingBottom: bottomInset }}
         key={isHorizontal ? 'horizontal' : 'vertical'}
         numColumns={isHorizontal ? 2 : 1}
@@ -84,16 +111,31 @@ export default memo(() => {
         refreshControl={
           <RefreshControl
             colors={[theme['c-primary']]}
+            tintColor={theme['c-primary']}
             refreshing={loading}
             onRefresh={onRefresh}
           />
         }
       />
+      <SwipeBackArea onBack={handleBackToDiscovery} />
     </View>
   )
 })
 
 const styles = createStyle({
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingRight: designSpacing.lg,
+    marginBottom: designSpacing.sm,
+  },
+  pageTitle: {
+    fontWeight: '700',
+    paddingLeft: designSpacing.lg,
+  },
+  flexSpacer: {
+    flex: 1,
+  },
   columnWrapper: {
     paddingHorizontal: 8,
   },

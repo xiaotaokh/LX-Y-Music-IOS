@@ -64,7 +64,7 @@ const List = forwardRef<ListType, ListProps>(({ onRefresh, onLoadMore, actions }
   const refreshControl = useMemo(
     () => (
       <RefreshControl
-        colors={[theme['c-primary']]}
+        colors={[theme['c-primary']]} tintColor={theme['c-primary']}
         // progressBackgroundColor={theme.primary}
         refreshing={status == 'refreshing'}
         onRefresh={onRefresh}

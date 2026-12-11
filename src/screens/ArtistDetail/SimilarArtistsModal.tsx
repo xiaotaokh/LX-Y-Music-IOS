@@ -58,7 +58,7 @@ const ArtistItem = memo(({
             {item.name}
           </Text>
           {alias ? (
-            <Text color={theme['c-font-label']} size={12} numberOfLines={1}>
+            <Text color={theme['c-font-label']} size={13} numberOfLines={1}>
               {alias}
             </Text>
           ) : null}
@@ -69,7 +69,7 @@ const ArtistItem = memo(({
         <TouchableOpacity activeOpacity={0.8} onPress={() => { setExpanded(!expanded) }}>
           <Text
             color={theme['c-font-label']}
-            size={12}
+            size={13}
             numberOfLines={expanded ? undefined : 3}
             style={styles.desc}
           >

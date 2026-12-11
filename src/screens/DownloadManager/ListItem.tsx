@@ -9,6 +9,7 @@ import { createStyle } from '@/utils/tools'
 import { dateFormat, sizeFormate } from '@/utils/common'
 import { resumeTask, retryTask } from '@/core/download'
 import { useI18n } from '@/lang'
+import { designSpacing } from '@/theme/DesignTokens'
 
 export default memo(({ task: initialTask, rowWidth = '100%', onRemove }: { task: LX.Download.DownloadTask, rowWidth?: `${number}%`, onRemove: (id: string) => void }) => {
   const theme = useTheme()
@@ -84,10 +85,10 @@ export default memo(({ task: initialTask, rowWidth = '100%', onRemove }: { task:
               trackColor={theme['c-primary-light-300-alpha-800']}
             />
             <View style={styles.progressDetails}>
-              <Text size={10} color={theme['c-font-label']}>
+              <Text size={11} color={theme['c-font-label']}>
                 {sizeFormate(task.progress.downloaded)} / {sizeFormate(task.progress.total)}
               </Text>
-              <Text size={10} color={theme['c-font-label']}>
+              <Text size={11} color={theme['c-font-label']}>
                 {task.progress.speed}
               </Text>
             </View>
@@ -110,15 +111,15 @@ export default memo(({ task: initialTask, rowWidth = '100%', onRemove }: { task:
     <View style={styles.metadataContainer}>
       <View style={styles.metaItem}>
         <Icon name={task.metadataStatus.tags === 'success' ? 'checkbox-marked' : (task.metadataStatus.tags === 'fail' ? 'close' : 'checkbox-blank-outline')} color={task.metadataStatus.tags === 'success' ? theme['c-primary'] : (task.metadataStatus.tags === 'fail' ? errorColor : theme['c-font-label'])} size={12} />
-        <Text size={10} color={theme['c-font-label']}>标签</Text>
+        <Text size={11} color={theme['c-font-label']}>标签</Text>
       </View>
       <View style={styles.metaItem}>
         <Icon name={task.metadataStatus.cover === 'success' ? 'checkbox-marked' : (task.metadataStatus.cover === 'fail' ? 'close' : 'checkbox-blank-outline')} color={task.metadataStatus.cover === 'success' ? theme['c-primary'] : (task.metadataStatus.cover === 'fail' ? errorColor : theme['c-font-label'])} size={12} />
-        <Text size={10} color={theme['c-font-label']}>封面</Text>
+        <Text size={11} color={theme['c-font-label']}>封面</Text>
       </View>
       <View style={styles.metaItem}>
         <Icon name={task.metadataStatus.lyric === 'success' ? 'checkbox-marked' : (task.metadataStatus.lyric === 'fail' ? 'close' : 'checkbox-blank-outline')} color={task.metadataStatus.lyric === 'success' ? theme['c-primary'] : (task.metadataStatus.lyric === 'fail' ? errorColor : theme['c-font-label'])} size={12} />
-        <Text size={10} color={theme['c-font-label']}>歌词</Text>
+        <Text size={11} color={theme['c-font-label']}>歌词</Text>
       </View>
       {hasMetaError && task.status === 'completed' && (
         <TouchableOpacity style={styles.retryButton} onPress={handleRetry}>
@@ -129,7 +130,7 @@ export default memo(({ task: initialTask, rowWidth = '100%', onRemove }: { task:
   )
 
   return (
-    <View style={{ ...styles.container, width: rowWidth }}>
+    <View style={{ ...styles.container, width: rowWidth, borderBottomColor: theme['c-border-background'] }}>
       <Image url={task.musicInfo.meta.picUrl} style={styles.artwork} />
       <View style={styles.info}>
         <Text numberOfLines={1}>
@@ -168,10 +169,9 @@ export default memo(({ task: initialTask, rowWidth = '100%', onRemove }: { task:
 const styles = createStyle({
   container: {
     flexDirection: 'row',
-    paddingHorizontal: 15,
+    paddingHorizontal: designSpacing.md,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0,0,0,0.05)',
     alignItems: 'center',
   },
   artwork: {

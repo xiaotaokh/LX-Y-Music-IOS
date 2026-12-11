@@ -5,8 +5,6 @@ import { LIST_LOAD_LIMIT } from '@/store/songlist/action'
 import { getSonglistDetailCache, saveSonglistDetailCache, type SonglistDetailCacheInfo } from '@/utils/data/songlistDetail'
 import { shouldRefreshByTtl, markRefreshed } from '@/core/refreshThrottle'
 import songlistState from '@/store/songlist/state'
-import { handlePlay } from './listAction'
-import { useListInfo } from './state'
 import { type DetailInfo } from '@/screens/SonglistDetail/Header.tsx'
 import playerState from '@/store/player/state'
 import { LIST_IDS } from '@/config/constant'
@@ -15,6 +13,8 @@ import { getListMusics } from '@/core/list'
 import txUserApi from '@/utils/musicSdk/tx/user'
 import { log } from '@/utils/log'
 import { decodeName } from '@/utils/index'
+import { useListInfo } from './state'
+import { handlePlay } from './listAction'
 
 export interface MusicListProps {
   componentId: string
@@ -421,6 +421,9 @@ export default forwardRef<MusicListType, MusicListProps>(({ componentId, isCreat
                 listId={`${info.source}__${info.id}`}
                 isCreator={finalIsCreator}
                 playingId={playingId}
+                // 歌单详情内开启行间分隔线：歌曲多时密集行更容易「串行」，细线是
+                // 视觉上的横向对齐参考。其它调用页面不传，保持原观感。
+                showDivider
     />
   )
 })

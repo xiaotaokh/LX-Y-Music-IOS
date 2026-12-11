@@ -1,14 +1,11 @@
 import { updateSetting } from '@/core/common'
 import { useI18n } from '@/lang'
-import { createStyle } from '@/utils/tools'
 import { memo } from 'react'
-import { View } from 'react-native'
 import { useSettingValue } from '@/store/setting/hook'
 
+import SwitchRow from './components/SwitchRow'
 
-import CheckBoxItem from '../../components/CheckBoxItem'
-
-export default memo(() => {
+export default memo(({ isLast = false }: { isLast?: boolean }) => {
   const t = useI18n()
   const allowProgressBarSeek = useSettingValue('common.allowProgressBarSeek')
   const setAllowProgressBarSeek = (allowProgressBarSeek: boolean) => {
@@ -16,15 +13,12 @@ export default memo(() => {
   }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem check={allowProgressBarSeek} label={t('setting_basic_allow_progress_bar_seek')} onChange={setAllowProgressBarSeek} />
-    </View>
+    <SwitchRow
+      label={t('setting_basic_allow_progress_bar_seek')}
+      description={t('setting_basic_allow_progress_bar_seek_desc')}
+      value={allowProgressBarSeek}
+      onChange={setAllowProgressBarSeek}
+      isLast={isLast}
+    />
   )
-})
-
-
-const styles = createStyle({
-  content: {
-    marginTop: 5,
-  },
 })

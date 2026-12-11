@@ -5,6 +5,7 @@ import { pop, navigations } from '@/navigation'
 import { useTheme } from '@/store/theme/hook'
 import { usePlayMusicInfo } from '@/store/player/hook'
 import Text from '@/components/common/Text'
+import BackPill from '@/components/common/BackPill'
 import { scaleSizeH, scaleSizeW } from '@/utils/pixelRatio'
 import { HEADER_HEIGHT as _HEADER_HEIGHT, NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
 import commonState from '@/store/common/state'
@@ -64,13 +65,13 @@ const Title = ({ componentId }: { componentId: string }) => {
       return (
         <View style={styles.singerContainer}>
           <TouchableOpacity onPress={() => { void handleShowArtistDetail(componentId, musicInfo as LX.Music.MusicInfoOnline) }}>
-            <Text numberOfLines={1} size={12} color={theme['c-font-label']}>
+            <Text numberOfLines={1} size={13} color={theme['c-font-label']}>
               {musicInfo.singer}
             </Text>
           </TouchableOpacity>
           {albumName ? (
             <TouchableOpacity style={{ flexShrink: 1 }} onPress={handleAlbumPress} disabled={(musicInfo.source !== 'wy' && musicInfo.source !== 'tx' && musicInfo.source !== 'kg') || !albumId}>
-              <Text numberOfLines={1} size={12} color={theme['c-font-label']}>
+              <Text numberOfLines={1} size={13} color={theme['c-font-label']}>
                 {` · ${albumName}`}
               </Text>
             </TouchableOpacity>
@@ -83,7 +84,7 @@ const Title = ({ componentId }: { componentId: string }) => {
       <View style={styles.singerContainer}>
         {musicInfo.artists.map((artist, index) => (
           <TouchableOpacity key={artist.id || index} onPress={() => { handleArtistPress(artist) }}>
-            <Text style={styles.singerText} size={12} color={theme['c-font-label']}>
+            <Text style={styles.singerText} size={13} color={theme['c-font-label']}>
               {artist.name}
               {(musicInfo.artists?.length ?? 0) > 0 && index < (musicInfo.artists?.length ?? 0) - 1 ? ' / ' : ''}
             </Text>
@@ -91,7 +92,7 @@ const Title = ({ componentId }: { componentId: string }) => {
         ))}
         {albumName ? (
           <TouchableOpacity style={{ flexShrink: 1 }} onPress={handleAlbumPress} disabled={(musicInfo.source !== 'wy' && musicInfo.source !== 'tx' && musicInfo.source !== 'kg') || !albumId}>
-            <Text numberOfLines={1} size={12} color={theme['c-font-label']}>
+            <Text numberOfLines={1} size={13} color={theme['c-font-label']}>
               {` · ${albumName}`}
             </Text>
           </TouchableOpacity>
@@ -104,7 +105,7 @@ const Title = ({ componentId }: { componentId: string }) => {
     <View style={styles.titleContent}>
       {musicInfo ? (
         <>
-          <Text numberOfLines={1} style={styles.title} size={14}>
+          <Text numberOfLines={1} style={styles.title} size={15}>
             {musicInfo.name}
             {musicInfo.alias ? <Text color={theme['c-font-label']}> ({musicInfo.alias})</Text> : null}
           </Text>
@@ -126,13 +127,7 @@ export default memo(({ componentId }: { componentId: string }) => {
   return (
     <View style={{ height: HEADER_HEIGHT }} nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_header}>
       <View style={styles.container}>
-        <TouchableOpacity
-          onPress={back}
-          style={{ ...styles.button, width: HEADER_HEIGHT }}
-          hitSlop={BACK_BTN_HIT_SLOP}
-        >
-          <Icon name="chevron-left" size={18} />
-        </TouchableOpacity>
+        <BackPill onPress={back} />
         <Title componentId={componentId} />
         <CommentBtn />
         <Btn icon="slider" onPress={showSetting} />

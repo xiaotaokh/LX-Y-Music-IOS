@@ -33,14 +33,53 @@ const styles = createStyle({
     bottom: 0,
     paddingHorizontal: designSpacing.lg,
   },
+  // 外层：承接投影（内层 overflow:'hidden' 会把阴影裁掉，投影必须挂在外层）
+  barOuter: {
+    borderRadius: designRadius.glass,
+  },
+  // 仅磨砂形态启用（液态玻璃自带边缘光，设计定案不加投影）
+  // 2026-12 调整：白底页面上原 0.1/半径18 的散投影几乎不可见，收窄半径 + 提高到 0.18
+  // 让投影更聚拢、边缘更清晰；同时配合下面的 edgeLine 描边一起区分悬浮条边界。
+  shadowOn: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
+  },
+  // 边界描边：白底 + 白色衬底时，悬浮条与页面背景同为纯白，靠亮度完全无法区分。
+  // 加一道极浅的中性描边把轮廓「勾」出来。挂在 barOuter / pillWrapper（不裁剪的外层），
+  // 不能被 bar / pillClip 的 overflow:'hidden' 裁掉。
+  // 液态玻璃形态也加：玻璃自带边缘光但白底上仍偏弱，描边作为兜底。
+  edgeLine: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(15, 23, 42, 0.10)',
+  },
+  edgeLineDark: {
+    borderColor: 'rgba(255, 255, 255, 0.14)',
+  },
+  // 磨砂衬底：铺满内层，圆角由内层 overflow 裁切
+  flatBackdrop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
   bar: {
     // 与迷你播放条胶囊(~54)接近的纤细高度；透镜条带高度按 BAR_HEIGHT 推导
     height: 56,
     flexDirection: 'row',
     // 圆角与透镜一致（designRadius.glass 注释），玻璃衬底同值
     borderRadius: designRadius.glass,
-    // 外圈投影已移除（用户反馈胶囊下方有「底子」）：纯玻璃质感，立体感由玻璃
-    // 自身边缘光 + 原生 0.5pt 内缘线提供
+    // 液态形态保持无外圈投影（用户反馈胶囊下方有「底子」）：立体感由玻璃
+    // 自身边缘光 + 原生 0.5pt 内缘线提供；磨砂形态的投影挂在外层 barOuter
+    overflow: 'hidden',
+  },
+  // 收起圆钮的裁剪容器：圆角裁切 + 供外层阴影不被裁掉
+  pillClip: {
+    width: '100%',
+    height: '100%',
+    borderRadius: designRadius.pill,
     overflow: 'hidden',
   },
   item: {
@@ -49,11 +88,24 @@ const styles = createStyle({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // 选中项背景块：绝对定位铺满 tab 项，四边各内缩 6pt 形成胶囊，
+  // 不参与布局，图标与文字的居中不受影响。
+  // 颜色由组件内按主题叠加（c-primary-background，主题主色淡底）。
+  activePill: {
+    position: 'absolute',
+    top: 6,
+    bottom: 6,
+    left: 6,
+    right: 6,
+    borderRadius: designRadius.pill,
+  },
   // 深浅色模式均无描边（纯玻璃质感，玻璃材质自带边缘光；覆层为中性色不随主题色）
   pillWrapper: {
     position: 'absolute',
     left: designSpacing.lg,
     // 宽=高，运行时对齐迷你播放器高度（见 pillSize）
+    // 外层必须带圆角：阴影/描边挂在这层，缺圆角会露出方形阴影（两个栏合并时最明显）
+    borderRadius: designRadius.pill,
   },
   pillInner: {
     width: '100%',
@@ -105,7 +157,6 @@ export default memo(() => {
   const safeAreaBottom = useSafeAreaBottom()
 
   // 深浅色模式均无描边（纯玻璃质感，玻璃材质自带边缘光）
-  const barStyle = useMemo(() => styles.bar, [])
 
   // 纯玻璃（2026-09-28 定案：玻璃不跟随主题色）：磨砂覆层走原生中性色（浅色白 /
   // 深色黑），浓度由 theme.glassOpacity 用户设置驱动，实时响应滑杆调节；
@@ -190,32 +241,56 @@ export default memo(() => {
             opacity: collapseAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 1] }),
             transform: [{ scale: collapseAnim.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }],
           },
+          liquidGlassOn ? null : styles.shadowOn,
+          styles.edgeLine,
+          theme.isDark ? styles.edgeLineDark : null,
         ]}
         pointerEvents={collapsed ? 'auto' : 'none'}
       >
-        <LiquidGlass glassOpacity={glassOpacity} dark={theme.isDark} liquid={liquidGlassOn} paused={glassPaused} style={{ borderRadius: designRadius.pill }} />
-        <Pressable style={styles.pillInner} onPress={handlePillPress}>
-          <View style={styles.pillIcon} pointerEvents="none">
-            <Icon name="menu" size={20} color={theme['c-primary']} />
-          </View>
-        </Pressable>
+        <View style={styles.pillClip}>
+          {/* 磨砂形态（液态玻璃关闭）的亮白衬底：去掉系统磨砂在白色页面上的灰雾感 */}
+          {liquidGlassOn ? null : (
+            <View
+              style={[styles.flatBackdrop, { borderRadius: designRadius.pill, backgroundColor: theme.isDark ? `rgba(30,30,32,${glassOpacity})` : `rgba(255,255,255,${glassOpacity * 0.75})` }]}
+              pointerEvents="none"
+            />
+          )}
+          <LiquidGlass glassOpacity={glassOpacity} dark={theme.isDark} liquid={liquidGlassOn} paused={glassPaused} style={{ borderRadius: designRadius.pill, opacity: liquidGlassOn ? 1 : glassOpacity }} />
+          <Pressable style={styles.pillInner} onPress={handlePillPress}>
+            <View style={styles.pillIcon} pointerEvents="none">
+              <Icon name="menu" size={20} color={theme['c-primary']} />
+            </View>
+          </Pressable>
+        </View>
       </Animated.View>
       {/* 完整 tab 栏：列表在顶部或手动展开时显示，收起时下滑淡出且不再响应触摸 */}
       <Animated.View
         onLayout={handleLensBarLayout}
         style={[
-          barStyle,
+          styles.barOuter,
           {
             opacity: collapseAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
             transform: [{ translateY: collapseAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 28] }) }],
           },
+          liquidGlassOn ? null : styles.shadowOn,
+          styles.edgeLine,
+          theme.isDark ? styles.edgeLineDark : null,
         ]}
         pointerEvents={collapsed ? 'none' : 'auto'}
       >
-        {/* 玻璃衬底带与容器一致的圆角：按压下陷内缩时仍呈圆角，不露直角边。
-            圆角 28 = 透镜圆角（56 药丸的胶囊半高，见 LiquidLensView），2026-09-29
-            起玻璃端头曲线统一 circular，观感与透镜一致 */}
-        <LiquidGlass glassOpacity={glassOpacity} dark={theme.isDark} liquid={liquidGlassOn} paused={glassPaused} style={{ borderRadius: designRadius.glass }} />
+        {/* 外圈投影需要无裁剪的外层，圆角裁切与横排布局留给内层 styles.bar */}
+        <View style={styles.bar}>
+          {/* 磨砂形态（液态玻璃关闭）的亮白衬底：去掉系统磨砂在白色页面上的灰雾感 */}
+          {liquidGlassOn ? null : (
+            <View
+              style={[styles.flatBackdrop, { borderRadius: designRadius.glass, backgroundColor: theme.isDark ? `rgba(30,30,32,${glassOpacity})` : `rgba(255,255,255,${glassOpacity * 0.75})` }]}
+              pointerEvents="none"
+            />
+          )}
+          {/* 玻璃衬底带与容器一致的圆角：按压下陷内缩时仍呈圆角，不露直角边。
+              圆角 28 = 透镜圆角（56 药丸的胶囊半高，见 LiquidLensView），2026-09-29
+              起玻璃端头曲线统一 circular，观感与透镜一致 */}
+          <LiquidGlass glassOpacity={glassOpacity} dark={theme.isDark} liquid={liquidGlassOn} paused={glassPaused} style={{ borderRadius: designRadius.glass, opacity: liquidGlassOn ? 1 : glassOpacity }} />
         {/* 液态透镜药丸（tab 切换动画）：玻璃之上、tab 内容之下；快速点击走
             Pressable 切页，透镜动画由原生弹簧驱动 */}
         {liquidGlassOn && !collapsed && barWidth > 0 && (
@@ -233,12 +308,29 @@ export default memo(() => {
               style={styles.item}
               onPress={() => { setNavActiveId(tab.id) }}
             >
-              {/* 所有 tab 的图标统一放进同尺寸容器：love 是手绘描边心形，字形只占 1em 的
-                  66%×63%，体量天生比别的字体图标小一成多，故放大到 30pt（相邻 21pt）
-                  视觉高度才齐平；它仍居中在 24pt 容器里，不会撑高布局把文字顶下去。
-                  ⚠️ 这个字号与 SvgIcon.HEART_STROKE_WIDTH 绑定（线宽 = 屏幕线宽*1024/字号），
-                  改字号必须回去重算线宽，详见该常量注释与 scripts/sim-tabbar-icon-stroke.js */}
+              {/* 选中背景块：图标 + 文字整体套一个圆角胶囊底。
+                  此前选中态只有图标/文字变主色，没有背景，反馈很弱 ——
+                  用户反馈「选中后只是图标和文字变色了」。
+                  与液态透镜（LiquidLens）的关系：透镜在更下层（先渲染），
+                  本块盖在其上；透镜药丸是半透明白、本块是主题主色淡底，
+                  两者叠加仍能看出透镜滑动，不会互相打架。
+                  左右各留 6pt、上下留 6pt，避免贴到栏体圆角边缘；
+                  高度用 flex 撑满减去外边距，随 tab 栏高度自适应。 */}
+              {isActive && (
+                <View
+                  style={[
+                    styles.activePill,
+                    { backgroundColor: theme['c-primary-background'] },
+                  ]}
+                  pointerEvents="none"
+                />
+              )}
               <View style={styles.iconWrap}>
+                {/* 所有 tab 的图标统一放进同尺寸容器：love 是手绘描边心形，字形只占 1em 的
+                    66%×63%，体量天生比别的字体图标小一成多，故放大到 30pt（相邻 21pt）
+                    视觉高度才齐平；它仍居中在 24pt 容器里，不会撑高布局把文字顶下去。
+                    ⚠️ 这个字号与 SvgIcon.HEART_STROKE_WIDTH 绑定（线宽 = 屏幕线宽*1024/字号），
+                    改字号必须回去重算线宽，详见该常量注释与 scripts/sim-tabbar-icon-stroke.js */}
                 <Icon
                   name={tab.icon}
                   size={tab.icon === 'love' ? 30 : 21}
@@ -256,6 +348,7 @@ export default memo(() => {
             </Pressable>
           )
         })}
+        </View>
       </Animated.View>
     </View>
   )

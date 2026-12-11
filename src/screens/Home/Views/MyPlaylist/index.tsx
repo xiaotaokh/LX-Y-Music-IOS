@@ -1,12 +1,13 @@
 import { memo, useEffect, useState, useCallback, useRef } from 'react'
 import { View, FlatList, RefreshControl, BackHandler, StyleSheet, Keyboard } from 'react-native'
-import ListItem from './ListItem'
 import wyApi from '@/utils/musicSdk/wy/user'
 import wyDailyRecApi from '@/utils/musicSdk/wy/dailyRec'
 import wyMusicDetailApi from '@/utils/musicSdk/wy/musicDetail'
 import { playOnlineList } from '@/core/list'
 import { MUSIC_TOGGLE_MODE } from '@/config/constant'
-import { updateSetting } from '@/core/common'
+import { setNavActiveId, updateSetting } from '@/core/common'
+import SwipeBackArea from '@/components/common/SwipeBackArea'
+import BackPill from '@/components/common/BackPill'
 import { useWySubscribedPlaylists, useWyUid } from '@/store/user/hook.ts'
 import { useBottomOverlayInset } from '@/store/common/hook'
 import { useHorizontalMode } from '@/utils/hooks'
@@ -16,15 +17,16 @@ import { designSpacing } from '@/theme/DesignTokens'
 import PageTopInset from '@/components/common/PageTopInset'
 import userState, { type SubscribedPlaylistInfo } from '@/store/user/state'
 import { useSettingValue } from '@/store/setting/hook'
-import { toast, confirmDialog } from '@/utils/tools'
+import { createStyle, toast, confirmDialog } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import Text from '@/components/common/Text'
-import SonglistDetail from '../../../SonglistDetail'
 import { type ListInfoItem } from '@/store/songlist/state'
 import commonState from '@/store/common/state'
 import { setWySubscribedPlaylists, removeWySubscribedPlaylist } from '@/store/user/action.ts'
 import { getPlaylistIndex } from '@/core/playlistIndex'
 import Menu, { type MenuType, type Position } from '@/components/common/Menu'
+import SonglistDetail from '../../../SonglistDetail'
+import ListItem from './ListItem'
 import PlaylistEditModal, { type PlaylistEditModalType } from './PlaylistEditModal'
 import MusicInfoOnline = LX.Music.MusicInfoOnline
 
@@ -228,6 +230,11 @@ export default memo(() => {
     setScrollToMusicInfo(null)
   }, [])
 
+  // 左缘侧滑返回推荐页（详情页打开时由详情页自身的侧滑先关闭详情）
+  const handleBackToDiscovery = useCallback(() => {
+    setNavActiveId('nav_discovery')
+  }, [])
+
   // 稳定 renderItem：依赖项均为稳定引用或低频变化值。
   // 原写法在 JSX 里内联箭头，每次渲染都换新引用，列表无法跳过比对。
   const renderItem = useCallback(({ item }: { item: SubscribedPlaylistInfo }) => (
@@ -237,7 +244,12 @@ export default memo(() => {
   ), [isHorizontal, handleItemPress, handleHeartbeatPress, handleMenuPress])
 
   return (
-    <View style={{ flex: 1 }}>
+    // 「我的歌单」页面**不铺**底色，整页透明，与歌单二级页保持一致。
+    // 历史经过：这里曾铺过 c-content-background（受「设置 - 主题设置 - 底色透明度」
+    // 控制），但整页铺一层白会把背景图罩住，观感不好；用户明确要求移除。
+    // 列表行自身带 c-primary-light-900-alpha-300 的浅色卡片底，
+    // 去掉页面底色后仍能看清每张歌单卡片的边界。
+    <View style={styles.pageRoot}>
       <View style={[{ flex: 1 }, selectedPlaylist ? { opacity: 0 } : null]} pointerEvents={selectedPlaylist ? 'none' : 'auto'}>
         <FlatList
           ref={listRef}
@@ -248,9 +260,11 @@ export default memo(() => {
             <>
               <PageTopInset />
               <View style={styles.titleRow}>
-                <Text style={styles.titleText} size={34} color={theme['c-font']}>
+                <Text style={styles.titleText} size={26} color={theme['c-font']}>
                   {t('nav_my_playlist')}
                 </Text>
+                <View style={styles.flexSpacer} />
+                <BackPill onPress={handleBackToDiscovery} />
               </View>
             </>
           }
@@ -264,18 +278,20 @@ export default memo(() => {
             // 首屏加载不再用 RefreshControl 的 spinner（那会撑开 inset 造成顶部回弹），
             // 改为列表内一条轻提示：加载中 / 暂无歌单
             <View style={styles.emptyHint}>
-              <Text size={13} color={theme['c-500']}>{loading ? t('list_loading') : t('list_empty')}</Text>
+              {/* 空态提示 13pt：c-500 在白底 3.19:1，改 c-650 后 5.02:1 */}
+              <Text size={13} color={theme['c-650']}>{loading ? t('list_loading') : t('list_empty')}</Text>
             </View>
           }
           refreshControl={
             <RefreshControl
-              colors={[theme['c-primary']]}
+              colors={[theme['c-primary']]} tintColor={theme['c-primary']}
               refreshing={refreshing}
               onRefresh={onRefresh}
             />
           }
         />
       </View>
+      <SwipeBackArea onBack={handleBackToDiscovery} />
       {selectedPlaylist && (
         <View style={[StyleSheet.absoluteFill]}>
           <SonglistDetail info={selectedPlaylist} onBack={handleBack} initialScrollToInfo={scrollToMusicInfo} />
@@ -294,17 +310,23 @@ export default memo(() => {
   )
 })
 
-const styles = StyleSheet.create({
+const styles = createStyle({
+  // 页面根节点：撑满并承载整页底色（透明度跟随「主题设置 - 底色透明度」）
+  pageRoot: {
+    flex: 1,
+  },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    // 与歌单卡片的 marginHorizontal(md=16) 对齐，标题与列表左右缩进一致
-    paddingHorizontal: designSpacing.md,
+    // 与歌单卡片的左右缩进（lg=24）对齐
+    paddingHorizontal: designSpacing.lg,
     marginBottom: designSpacing.sm,
   },
   titleText: {
-    fontWeight: '800',
-    lineHeight: 36,
+    fontWeight: '700',
+  },
+  flexSpacer: {
+    flex: 1,
   },
   emptyHint: {
     paddingTop: designSpacing.lg,

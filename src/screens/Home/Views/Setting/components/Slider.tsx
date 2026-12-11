@@ -1,12 +1,17 @@
-import { memo, useMemo } from 'react'
+import { memo } from 'react'
 
 import Slider, { type SliderProps } from '@react-native-community/slider'
 import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
-import { designRadius } from '@/theme/DesignTokens'
 
 export type { SliderProps }
 
+// 滑杆本体。
+//
+// 2026-12 改版（对齐设计稿）：去掉此前套在 Slider 上的圆角描边「框」
+// （borderRadius + borderWidth + 半透明底）。设计稿里滑杆是一根通透的细轨道
+// 加一个圆点，套框会让它看起来像另一个独立控件，与左侧卡片语言打架。
+// 现在只保留尺寸/布局相关的样式，颜色全部交给原生 UISlider 的 tint 参数。
 export default memo(
   ({
     value,
@@ -19,18 +24,10 @@ export default memo(
   }: SliderProps) => {
     const theme = useTheme()
 
-    // 与设置页其它行统一（对齐推荐页「排行榜」按钮的视觉语言）
-    const cardStyle = useMemo(() => ({
-      borderRadius: designRadius.md,
-      borderWidth: 1,
-      backgroundColor: theme['c-primary-light-900-alpha-200'],
-      borderColor: theme['c-border-background'],
-    }), [theme])
-
     return (
       <Slider
         value={value}
-        style={[styles.slider, cardStyle]}
+        style={styles.slider}
         minimumValue={minimumValue}
         maximumValue={maximumValue}
         minimumTrackTintColor={theme['c-button-background-active']}
@@ -47,21 +44,16 @@ export default memo(
 
 const styles = createStyle({
   slider: {
-    // 行内布局：左侧是宽度固定的数值区（SliderRow 的 34pt + 8pt 间距 = 42pt），
-    // 滑块占据剩余的全部宽度。
+    // 独占一整行：父容器（SliderRow.sliderWrap）铺满卡片内容区宽度，
+    // 这里撑满父宽即可，左右端自然与卡片内容区对齐。
     //
-    // ⚠️ 必须允许收缩（flexShrink: 1）。原先写的是 flexShrink: 0，滑块会拒绝收窄：
-    // 它的 flexBasis 被 maxWidth 钳住，于是「数值区 + 滑块」按 42 + 320 = 362pt 撑开，
-    // 而 390pt 屏的内容区只有 390 - 32×2 = 326pt、扣掉数值区仅剩 284pt —— 整行因此
-    // 向右溢出。截图实测（1170×2532px = 390×844pt @3x）：轨道右端 380.3pt，而内容区
-    // 右边界只有 358pt；按 maxWidth + 左右边框推得滑块容器右端约 396pt，已越过 390pt
-    // 的屏幕右边界。视觉上就是「这几个调节没有居中 / 右侧几乎不留白 /
-    // 与上方卡片的右边缘对不齐」。
+    // ⚠️ 必须允许收缩（flexShrink: 1），且不要再加 maxWidth ——
+    // 历史情况：maxWidth:320 + flexShrink:0 时滑块拒绝收窄，整行按
+    // 42 + 320 撑开，在 390pt 屏上右端顶出内容区（详见
+    // scripts/sim-setting-slider-width.js 的建模与截图反推）。
+    width: '100%',
     flexGrow: 1,
     flexShrink: 1,
-    // 不再限死最大宽度：设置页其它控件（各种卡片）都是撑满内容区的，滑块限宽
-    // 会在大屏（iPad 横屏内容区可达 ~936pt）缩在左侧、右侧留出一大片空白。
-    height: 40,
-    marginTop: -2,
+    height: 36,
   },
 })

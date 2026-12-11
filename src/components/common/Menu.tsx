@@ -8,10 +8,12 @@ import Modal, { type ModalType } from './Modal'
 import { createStyle } from '@/utils/tools'
 import { shadow } from '@/utils/shadow'
 import { useTheme } from '@/store/theme/hook'
+import { useFontSize } from '@/store/common/hook'
 import Text from './Text'
 import { scaleSizeH, scaleSizeW } from '@/utils/pixelRatio'
 
-const menuItemHeight = scaleSizeH(40)
+// 行高基准 44pt（iOS HIG 触控下限）；实际高度在组件内随「字体大小」设置动态缩放
+const MENU_ITEM_HEIGHT_BASE = 44
 const menuItemWidth = scaleSizeW(100)
 
 export interface Position {
@@ -40,16 +42,13 @@ const styles = createStyle({
   },
   menu: {
     position: 'absolute',
-    // borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'lightgray',
-    borderRadius: 2,
-    backgroundColor: 'white',
+    borderRadius: 8,
     // iOS 浮层阴影（仅 iPhone/iPad）
     ...shadow(3),
   },
   menuItem: {
-    paddingLeft: 10,
-    paddingRight: 10,
+    paddingLeft: 12,
+    paddingRight: 12,
     // height: menuItemHeight,
     // width: menuItemWidth,
     // alignItems: 'center',
@@ -89,6 +88,9 @@ const Menu = ({
 }: Props) => {
   const theme = useTheme()
   const windowSize = useWindowSize()
+  const fontScale = useFontSize()
+  // 行高在渲染期按当前字体缩放计算：运行中修改字号后菜单项高度同步变化，文字不被裁切
+  const menuItemHeight = useMemo(() => scaleSizeH(MENU_ITEM_HEIGHT_BASE) * fontScale, [fontScale])
   // const fadeAnim = useRef(new Animated.Value(0)).current
   // console.log(buttonPosition)
 
@@ -97,7 +99,7 @@ const Menu = ({
       width: width ?? menuSize.width ?? menuItemWidth,
       height: height ?? menuSize.height ?? menuItemHeight,
     }
-  }, [menuSize, width, height])
+  }, [menuSize, width, height, menuItemHeight])
 
   const menuStyle = useMemo(() => {
     if (buttonPosition?.y === undefined) {

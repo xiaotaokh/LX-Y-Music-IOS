@@ -20,6 +20,11 @@ const PAGE_OWNED_HEADER_IDS = new Set([
   'nav_my_playlist',
   'nav_tx_playlist',
   'nav_kg_playlist',
+  // 关注歌手 / 收藏专辑 / WebDAV / 本地下载接管页头：新增 26pt 大标题
+  'nav_followed_artists',
+  'nav_subscribed_albums',
+  'nav_webdav',
+  'nav_local_download',
 ])
 
 const Content = () => {

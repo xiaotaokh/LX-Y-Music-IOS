@@ -10,6 +10,7 @@ import AlbumListItem from '../../Views/SubscribedAlbums/ListItem'
 import { log } from '@/utils/log'
 import { createStyle, toast } from '@/utils/tools'
 import { useBottomOverlayInset } from '@/store/common/hook'
+import { designSpacing } from '@/theme/DesignTokens'
 
 interface SearchResultListProps {
   header?: ReactElement
@@ -198,6 +199,7 @@ export default forwardRef(({ header, searchType, source }: SearchResultListProps
       refreshControl={
         <RefreshControl
           colors={[theme['c-primary']]}
+          tintColor={theme['c-primary']}
           refreshing={loading && searchInfoRef.current.page === 1}
           onRefresh={() => {
             log.info('[SearchResultList] === 下拉刷新 ===', {
@@ -214,7 +216,7 @@ export default forwardRef(({ header, searchType, source }: SearchResultListProps
 
 const styles = createStyle({
   columnWrapper: {
-    paddingHorizontal: 8,
+    paddingHorizontal: designSpacing.lg,
   },
   itemWrapper: {
     flex: 1,

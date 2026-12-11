@@ -7,8 +7,13 @@ import { setWyFollowedArtists } from '@/store/user/action'
 import { createStyle, toast } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import { useHorizontalMode } from '@/utils/hooks'
+import Text from '@/components/common/Text'
 import PageTopInset from '@/components/common/PageTopInset'
+import SwipeBackArea from '@/components/common/SwipeBackArea'
+import BackPill from '@/components/common/BackPill'
+import { setNavActiveId } from '@/core/common'
 import { useBottomOverlayInset } from '@/store/common/hook'
+import { designSpacing } from '@/theme/DesignTokens'
 
 type ArtistItem = ComponentProps<typeof ListItem>['artist']
 
@@ -44,12 +49,26 @@ export default memo(() => {
     </View>
   ), [isHorizontal])
 
+  // 左缘侧滑返回推荐页
+  const handleBackToDiscovery = useCallback(() => {
+    setNavActiveId('nav_discovery')
+  }, [])
+
   return (
     <View style={{ flex: 1 }}>
       <FlatList
         onScrollBeginDrag={Keyboard.dismiss}
         data={followedArtists}
-        ListHeaderComponent={PageTopInset}
+        ListHeaderComponent={(
+          <>
+            <PageTopInset />
+            <View style={styles.titleRow}>
+              <Text style={styles.pageTitle} size={26} color={theme['c-font']}>网易关注歌手</Text>
+              <View style={styles.flexSpacer} />
+              <BackPill onPress={handleBackToDiscovery} />
+            </View>
+          </>
+        )}
         contentContainerStyle={{ paddingBottom: bottomInset }}
         key={isHorizontal ? 'horizontal' : 'vertical'}
         numColumns={isHorizontal ? 2 : 1}
@@ -59,16 +78,31 @@ export default memo(() => {
         refreshControl={
           <RefreshControl
             colors={[theme['c-primary']]}
+            tintColor={theme['c-primary']}
             refreshing={loading}
             onRefresh={onRefresh}
           />
         }
       />
+      <SwipeBackArea onBack={handleBackToDiscovery} />
     </View>
   )
 })
 
 const styles = createStyle({
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingRight: designSpacing.lg,
+    marginBottom: designSpacing.sm,
+  },
+  pageTitle: {
+    fontWeight: '700',
+    paddingLeft: designSpacing.lg,
+  },
+  flexSpacer: {
+    flex: 1,
+  },
   columnWrapper: {
     paddingHorizontal: 8,
   },

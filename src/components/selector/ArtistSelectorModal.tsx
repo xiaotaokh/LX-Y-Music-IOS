@@ -3,6 +3,7 @@ import { TouchableOpacity, ScrollView } from 'react-native'
 import Dialog, { type DialogType } from '@/components/common/Dialog'
 import Text from '@/components/common/Text'
 import { createStyle } from '@/utils/tools'
+import { useTheme } from '@/store/theme/hook'
 
 export interface Artist {
   id: string | number
@@ -14,6 +15,7 @@ export interface ArtistSelectorModalType {
 }
 
 export default forwardRef<ArtistSelectorModalType, {}>((props, ref) => {
+  const theme = useTheme()
   const dialogRef = useRef<DialogType>(null)
   const [visible, setVisible] = useState(false)
   const [artists, setArtists] = useState<Artist[]>([])
@@ -40,7 +42,7 @@ export default forwardRef<ArtistSelectorModalType, {}>((props, ref) => {
     <Dialog ref={dialogRef} title="选择艺人">
       <ScrollView>
         {artists.map(artist => (
-          <TouchableOpacity key={artist.id} style={styles.item} onPress={() => { handleSelect(artist) }}>
+          <TouchableOpacity key={artist.id} style={[styles.item, { borderBottomColor: theme['c-border-background'] }]} onPress={() => { handleSelect(artist) }}>
             <Text>{artist.name}</Text>
           </TouchableOpacity>
         ))}
@@ -54,6 +56,5 @@ const styles = createStyle({
     paddingVertical: 15,
     paddingHorizontal: 20,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0,0,0,0.05)',
   },
 })

@@ -1,34 +1,23 @@
+import { memo } from 'react'
 import { updateSetting } from '@/core/common'
 import { useI18n } from '@/lang'
-import { createStyle } from '@/utils/tools'
-import { memo } from 'react'
-import { View } from 'react-native'
 import { useSettingValue } from '@/store/setting/hook'
+import SwitchRow from '../Basic/components/SwitchRow'
 
-import CheckBoxItem from '../../components/CheckBoxItem'
-
-export default memo(() => {
+// 卡片行样式同「写入标签」：见 IsWriteTags.tsx 的说明。
+export default memo(({ isLast = false }: { isLast?: boolean }) => {
   const t = useI18n()
-  // const isEnable = useSettingValue('download.enable')
   const isWriteLyrics = useSettingValue('download.writeLyric')
   const handleUpdate = (isWriteLyrics: boolean) => {
     updateSetting({ 'download.writeLyric': isWriteLyrics })
   }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem
-        check={isWriteLyrics}
-        onChange={handleUpdate}
-        label={t('setting_download_write_lyric')}
-        // disabled={!isEnable}
-      />
-    </View>
+    <SwitchRow
+      label={t('setting_download_write_lyric')}
+      value={isWriteLyrics}
+      onChange={handleUpdate}
+      isLast={isLast}
+    />
   )
-})
-
-const styles = createStyle({
-  content: {
-    marginTop: 5,
-  },
 })

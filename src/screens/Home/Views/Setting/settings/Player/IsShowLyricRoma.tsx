@@ -1,14 +1,12 @@
+import { memo } from 'react'
 import { updateSetting } from '@/core/common'
 import { useI18n } from '@/lang'
-import { createStyle } from '@/utils/tools'
-import { memo } from 'react'
-import { View } from 'react-native'
 import { useSettingValue } from '@/store/setting/hook'
-
-import CheckBoxItem from '../../components/CheckBoxItem'
 import { toggleRoma } from '@/core/lyric'
+import SwitchRow from '../Basic/components/SwitchRow'
 
-export default memo(() => {
+// 卡片行样式同 IsShowNotificationImage.tsx；toggleRoma 副作用保持原样。
+export default memo(({ isLast = false }: { isLast?: boolean }) => {
   const t = useI18n()
   const isShowLyricRoma = useSettingValue('player.isShowLyricRoma')
   const setShowLyricRoma = (isShowLyricRoma: boolean) => {
@@ -17,18 +15,11 @@ export default memo(() => {
   }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem
-        check={isShowLyricRoma}
-        onChange={setShowLyricRoma}
-        label={t('setting_play_show_roma')}
-      />
-    </View>
+    <SwitchRow
+      label={t('setting_play_show_roma')}
+      value={isShowLyricRoma}
+      onChange={setShowLyricRoma}
+      isLast={isLast}
+    />
   )
-})
-
-const styles = createStyle({
-  content: {
-    marginTop: 5,
-  },
 })

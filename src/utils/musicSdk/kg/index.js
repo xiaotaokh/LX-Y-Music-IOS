@@ -11,10 +11,10 @@ import album from './album'
 import dailyRec from './dailyRec'
 import user from './user'
 import { resolveQualityAlias } from '@/utils/musicSdk/utils'
-// import tipSearch from './tipSearch'
+import tipSearch from './tipSearch'
 
 const kg = {
-  // tipSearch,
+  tipSearch,
   leaderboard,
   songList,
   musicSearch,

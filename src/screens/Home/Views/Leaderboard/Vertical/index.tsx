@@ -7,7 +7,6 @@ import { getLeaderboardSetting, saveLeaderboardSetting } from '@/utils/data'
 import HeaderBar, { type HeaderBarType } from './HeaderBar'
 import { getBoardsList } from '@/core/leaderboard'
 import { setNavActiveId } from '@/core/common'
-import PageTopInset from '@/components/common/PageTopInset'
 import SwipeBackArea from '@/components/common/SwipeBackArea'
 
 // 排行榜页：平台切换与榜单选择已由推荐页的排行榜区块承担（点榜单卡片跳转至此），
@@ -57,15 +56,9 @@ export default () => {
 
   return (
     <View style={styles.container}>
-      <MusicList
-        ref={musicListRef}
-        header={
-          <>
-            <PageTopInset />
-            <HeaderBar ref={headerBarRef} />
-          </>
-        }
-      />
+      {/* 页头固定不随列表滚动：只有下方歌曲列表区域单独滚动（顶距由页头自补安全区） */}
+      <HeaderBar ref={headerBarRef} onBack={handleBackToDiscovery} />
+      <MusicList ref={musicListRef} />
       <SwipeBackArea onBack={handleBackToDiscovery} />
     </View>
   )

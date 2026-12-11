@@ -17,18 +17,18 @@
 // 14~26.1 开关与行为保持现状。契约守卫：scripts/sim-glass-dark-contract.js 不变量8。
 
 import { memo } from 'react'
-import { View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
-import CheckBoxItem from '../../components/CheckBoxItem'
 import Text from '@/components/common/Text'
 import { createStyle, isIOS26_2OrAbove } from '@/utils/tools'
 import { useI18n } from '@/lang'
 import { updateSetting } from '@/core/common'
 import { useSettingValue } from '@/store/setting/hook'
 import { useTheme } from '@/store/theme/hook'
-import { designTypography } from '@/theme/DesignTokens'
+import { designSpacing, designTypography } from '@/theme/DesignTokens'
+import SwitchRow from '../Basic/components/SwitchRow'
 
-export default memo(() => {
+export default memo(({ isLast = false }: { isLast?: boolean }) => {
   const t = useI18n()
   const theme = useTheme()
   const liquidGlass = useSettingValue('theme.liquidGlass')
@@ -41,16 +41,18 @@ export default memo(() => {
   if (isIOS26_2OrAbove) return null
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem
-        check={liquidGlass}
+    <View
+      style={[styles.wrap, !isLast ? { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme['c-border-background'] } : null]}
+    >
+      <SwitchRow
         label={t('setting_basic_theme_liquid_glass')}
+        value={liquidGlass}
         onChange={setLiquidGlass}
+        isLast
       />
       {/* 开关效果按 iOS 版本分两档，且 26.2+ 的「开」并非自研液态玻璃而是系统材质，
-          只说标题用户无从得知，故在行下方常驻一行说明（样式对齐 SliderRow 的 desc：
-          次级文字色 + caption 字号，不抢标题视觉层级）。
-          卡片自身已带 8pt 下外边距，这里不再叠加 marginTop。 */}
+          只说标题用户无从得知，故在行下方常驻一行说明（与 SliderRow 的 desc 同规格：
+          次级文字色 + caption 字号，不抢标题视觉层级）。 */}
       <Text style={styles.desc} color={theme['c-font-label']} size={designTypography.caption}>
         {t('setting_basic_theme_liquid_glass_desc')}
       </Text>
@@ -59,11 +61,12 @@ export default memo(() => {
 })
 
 const styles = createStyle({
-  content: {
-    marginTop: 5,
-    marginBottom: 15,
+  wrap: {
+    // 说明文字上方的间距交给 desc 自己，行内不再叠加上下外边距
+    paddingBottom: designSpacing.sm,
   },
   desc: {
+    paddingTop: designSpacing.xs,
     lineHeight: 16,
   },
 })

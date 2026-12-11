@@ -1,13 +1,11 @@
+import { memo } from 'react'
 import { updateSetting } from '@/core/common'
 import { useI18n } from '@/lang'
-import { createStyle } from '@/utils/tools'
-import { memo } from 'react'
-import { View } from 'react-native'
 import { useSettingValue } from '@/store/setting/hook'
+import SwitchRow from '../Basic/components/SwitchRow'
 
-import CheckBoxItem from '../../components/CheckBoxItem'
-
-export default memo(() => {
+// 卡片行样式同「基本设置」：见 IsShowHotSearch.tsx 的说明。
+export default memo(({ isLast = false }: { isLast?: boolean }) => {
   const t = useI18n()
   const isShowHistorySearch = useSettingValue('search.isShowHistorySearch')
   const handleUpdate = (isShowHistorySearch: boolean) => {
@@ -15,18 +13,11 @@ export default memo(() => {
   }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem
-        check={isShowHistorySearch}
-        onChange={handleUpdate}
-        label={t('setting_search_show_history_search')}
-      />
-    </View>
+    <SwitchRow
+      label={t('setting_search_show_history_search')}
+      value={isShowHistorySearch}
+      onChange={handleUpdate}
+      isLast={isLast}
+    />
   )
-})
-
-const styles = createStyle({
-  content: {
-    marginTop: 5,
-  },
 })

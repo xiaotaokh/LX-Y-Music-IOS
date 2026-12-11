@@ -1,4 +1,4 @@
-import { createList, playTempList, setTempList } from '@/core/list'
+import { createList, playTempList, removeUserList, setTempList } from '@/core/list'
 import { getListDetail, getListDetailAll } from '@/core/songlist'
 import listState from '@/store/list/state'
 import syncSourceList from '@/core/syncSourceList'
@@ -64,7 +64,7 @@ export const handlePlay = async(
   }
 }
 
-export const handleCollect = async(id: string, source: Source, name: string) => {
+export const handleCollect = async(id: string, source: Source, name: string): Promise<boolean> => {
   const listId = getListId(id, source)
 
   const targetList = listState.userList.find((l) => l.sourceListId == listId)
@@ -74,9 +74,9 @@ export const handleCollect = async(id: string, source: Source, name: string) => 
       cancelButtonText: global.i18n.t('list_import_part_button_cancel'),
       confirmButtonText: global.i18n.t('confirm_button_text'),
     })
-    if (!confirm) return
+    if (!confirm) return false
     void syncSourceList(targetList)
-    return
+    return true
   }
 
   // 收藏需要拉取完整歌单（逐页请求），耗时可能较长：
@@ -89,10 +89,52 @@ export const handleCollect = async(id: string, source: Source, name: string) => 
       id: `${source}_${toMD5(listId)}`,
       list,
       source,
-      sourceListId: id,
+      // 必须存 `source__id`（即 listId），不能存裸 id：
+      // 上面查找用的是 sourceListId == listId，而 syncSourceList 也按
+      // sourceListId 反查平台歌单。早期这里存的是裸 id，导致收藏完成后
+      // 再次进同一歌单查不到 → 收藏按钮永远显示「未收藏」，
+      // 重复点击还会再收藏一份重复歌单。
+      sourceListId: listId,
     })
-    toast(global.i18n.t('collect_success'))
+    // 1.5s：收藏/取消收藏是高频确认动作，默认 3s 停留偏长，
+    // 用户紧接着还要看按钮状态变化，提示不应一直压在那
+    toast(global.i18n.t('collect_success'), 1500)
+    return true
   } catch (err: any) {
     toast(`收藏失败：${err?.message || '请稍后重试'}`)
+    return false
+  }
+}
+
+/**
+ * 取消收藏：从「我的歌单」里移除对应列表。
+ *
+ * 这是**本地删除**，不会去在线平台取消（各平台取消收藏的接口、鉴权、可撤销性
+ * 都不一样，统一做会有一半平台失败）。对用户而言「已收藏」这个状态指的就是
+ * 本地的「我的歌单」，取消它即符合直觉；若平台侧仍保留，重新进入本页点收藏
+ * 会把歌单再拉一份回来，不会丢数据。
+ *
+ * 删除需要二次确认：歌单里可能已经手动加过歌，误触后这些歌会一起被删掉。
+ */
+export const handleUncollect = async(id: string, source: Source): Promise<boolean> => {
+  const listId = getListId(id, source)
+  const targetList = listState.userList.find((l) => l.sourceListId == listId)
+  if (!targetList) return false
+
+  const confirm = await confirmDialog({
+    title: global.i18n.t('collect_songlist'),
+    message: `确定取消收藏「${targetList.name}」吗？\n歌单内已下载/添加的歌曲也会一并从我的歌单移除。`,
+    cancelButtonText: global.i18n.t('dialog_cancel'),
+    confirmButtonText: global.i18n.t('dialog_confirm'),
+  })
+  if (!confirm) return false
+
+  try {
+    await removeUserList([targetList.id])
+    toast(global.i18n.t('collect_cancel_success'), 1500)
+    return true
+  } catch (err: any) {
+    toast(`取消收藏失败：${err?.message || '请稍后重试'}`)
+    return false
   }
 }

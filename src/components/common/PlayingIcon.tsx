@@ -3,8 +3,12 @@ import { Animated, View } from 'react-native'
 import { createStyle } from '@/utils/tools'
 import { useIsPlay } from '@/store/player/hook'
 import { useHomeCovered, useAppActive } from '@/store/common/hook'
+import { useTheme } from '@/store/theme/hook'
 
-export default ({ color = '#1cd0a6' }: { color?: string }) => {
+export default ({ color }: { color?: string }) => {
+  const theme = useTheme()
+  // 默认取主题主色（原写死绿色，不随主题变化）
+  const barColor = color ?? theme['c-primary']
   const isPlay = useIsPlay()
   // 省电门（2026-09-30）：本图标只用于 Home 内列表的「正在播放」行。Home 被压栈页
   // （播放详情等）覆盖时整棵列表不可见，循环动画仍在每帧驱动 —— 不可见即停，
@@ -75,10 +79,10 @@ export default ({ color = '#1cd0a6' }: { color?: string }) => {
 
   return (
         <View style={styles.container}>
-            <Animated.View style={[styles.bar, { backgroundColor: color, transform: [{ scaleY: anim1 }] }]} />
-            <Animated.View style={[styles.bar, { backgroundColor: color, transform: [{ scaleY: anim2 }] }]} />
-            <Animated.View style={[styles.bar, { backgroundColor: color, transform: [{ scaleY: anim3 }] }]} />
-            <Animated.View style={[styles.bar, { backgroundColor: color, transform: [{ scaleY: anim4 }] }]} />
+            <Animated.View style={[styles.bar, { backgroundColor: barColor, transform: [{ scaleY: anim1 }] }]} />
+            <Animated.View style={[styles.bar, { backgroundColor: barColor, transform: [{ scaleY: anim2 }] }]} />
+            <Animated.View style={[styles.bar, { backgroundColor: barColor, transform: [{ scaleY: anim3 }] }]} />
+            <Animated.View style={[styles.bar, { backgroundColor: barColor, transform: [{ scaleY: anim4 }] }]} />
         </View>
   )
 }

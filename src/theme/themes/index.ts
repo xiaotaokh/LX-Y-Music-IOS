@@ -1,10 +1,10 @@
+import { type ImageSourcePropType } from 'react-native'
 import { getUserTheme, saveUserTheme } from '@/utils/data'
 import themes from '@/theme/themes/themes'
 import settingState from '@/store/setting/state'
 import themeState from '@/store/theme/state'
 import { isUrl } from '@/utils'
 import { privateStorageDirectoryPath } from '@/utils/fs'
-import { type ImageSourcePropType } from 'react-native'
 import chinaInkImage from './images/china_ink.jpg'
 import jqbgImage from './images/jqbg.jpg'
 import landingMoonImage from './images/landingMoon2.png'
@@ -48,12 +48,23 @@ type ColorsKey = keyof LX.Theme['config']['themeColors']
 const varColorRxp = /^var\((.+)\)$/
 
 /**
- * 把已有颜色改写为指定 alpha（0~1），用于「底边不透明度」。
+ * 「底色透明度」滑杆拖到最透明时，内容底允许达到的最小 alpha（可读性下限）。
+ *
+ * 为什么不给 0：内容底（c-content-background）承载全软件的正文，完全透明会让
+ * 设置项标题、列表文字直接压在背景图上，对比度崩掉导致无法阅读。
+ * 0.35 = 能明显看到背景图，同时正文仍然清晰。
+ */
+const MIN_CONTENT_BG_ALPHA = 0.35
+
+/**
+ * 把已有颜色改写为指定 alpha（0~1），用于「底色透明度」。
  * 与 applyOpacity 的区别：applyOpacity 是在原 alpha 上**叠加**比例，而这里要的是
- * **直接设定**最终 alpha（滑杆 80 = 0.80，与主题自带值一致，而不是 0.80 × 0.8）。
+ * **直接设定**最终 alpha。
  * 只处理 rgb/rgba/#rrggbb(#rrggbbaa) 三类主题色格式，其余原样返回。
+ * ⚠️ 入参不是字符串时直接返回（自定义主题可能缺某个令牌，避免 undefined.trim 崩溃）。
  */
 const withAlpha = (color: string, alpha: number): string => {
+  if (typeof color != 'string') return color
   const ratio = Math.min(Math.max(alpha, 0), 1)
   const rgba = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*[\d.]+\s*)?\)$/.exec(color)
   if (rgba) return `rgba(${rgba[1]}, ${rgba[2]}, ${rgba[3]}, ${ratio.toFixed(2)})`
@@ -112,19 +123,32 @@ export const buildActiveThemeColors = (theme: LX.Theme): LX.ActiveTheme => {
     'bg-image': bgImg,
   }
 
-  // 「底边不透明度」：全软件半透明底（排行榜按钮 / 设置页开关行与操作按钮 /
-  // 首页卡片等）统一取自 c-primary-light-900-alpha-200，这里按用户设置直接设定
-  // 它的最终 alpha。未设置（旧版本无该键 → NaN）时保持主题自带值，外观不变。
+  // 「底色透明度」：控制全软件所有**内容底**（设置页整张列表卡、SettingsCard、
+  // 搜索/歌单/发现/每日推荐、弹层、Modal 等）的透明程度，让用户设置的背景图能透出来。
+  // 统一作用于 c-content-background（派生自 c-primary-light-1000，原本是不透明纯色，
+  // 浅色主题为纯白、深色主题为 rgb(49,49,49)），全项目 38 个文件 58 处一起跟随。
+  //
+  // 语义就是字面意思：**值越大越透明**。
+  //   0   → 内容底 alpha 1.00，完全不透明（出厂默认，保持原有外观）
+  //   100 → 内容底 alpha 0.35，最透明（背景图最明显）
+  //
+  // 存储值与界面显示值完全相同（不做取反），所以 SliderRow 不传 invertValue。
+  // 值直接映射到 [MIN_CONTENT_BG_ALPHA, 1] 的线性区间：
+  //   若写成 alpha = 1 - 值/100 再夹到下限，会有 35 格行程全部撞在下限上、
+  //   拖动毫无反馈；线性重映射能让整段滑竿每一格都有效。
+  //
+  // ⚠️ 下限 0.35 是**可读性保护**：内容底承载全软件正文（设置项标题、列表文字），
+  // 完全透明会让文字直接压在花哨背景图上导致对比度崩溃。
+  //
+  // 未设置（旧版本无该键 → NaN）时保持主题自带，外观不变。
   const cardOpacity = Number(settingState.setting['theme.cardOpacity'])
   if (Number.isFinite(cardOpacity)) {
-    activeTheme['c-primary-light-900-alpha-200'] =
-      withAlpha(activeTheme['c-primary-light-900-alpha-200'], cardOpacity / 100)
-    // 同档的 -alpha-300 也要跟着设置走：「我的」页歌曲列表卡片、推荐页平台胶囊 /
-    // 功能网格 / 每日推荐卡等用的是这一档。此前只改了 -alpha-200，那些元素滑到
-    // 0%（全透明）或 100%（最浓）都纹丝不动 —— 用户反馈的「我的页面整体没有跟随
-    // 底边不透明度」就是这个原因。
-    activeTheme['c-primary-light-900-alpha-300'] =
-      withAlpha(activeTheme['c-primary-light-900-alpha-300'], cardOpacity / 100)
+    // cardOpacity 就是透明度百分比：0 = 不透明，100 = 最透明
+    const transparency = Math.min(Math.max(cardOpacity, 0), 100)
+    const contentAlpha =
+      1 - (transparency / 100) * (1 - MIN_CONTENT_BG_ALPHA)
+    activeTheme['c-content-background'] =
+      withAlpha(activeTheme['c-content-background'], contentAlpha)
   }
 
   if (theme.isDark) {

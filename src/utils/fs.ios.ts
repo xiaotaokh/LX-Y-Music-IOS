@@ -95,11 +95,17 @@ export const selectFolder = async(): Promise<{ path: string }> => {
   }
   return result
 }
-export const shareFile = async(path: string): Promise<void> => {
+export interface ShareFileResult {
+  // 用户在系统分享面板中是否实际完成了一次分享动作（取消为 false）。
+  // 原生在面板关闭后才 resolve；旧版本原生（present 即 resolve）没有该字段。
+  completed?: boolean
+  busy?: boolean
+}
+export const shareFile = async(path: string): Promise<ShareFileResult | void> => {
   if (!isSystemFileSelectorSupported || typeof FilePickerModule?.shareFile !== 'function') {
     throw unsupportedError('File sharing')
   }
-  return FilePickerModule.shareFile(path) as Promise<void>
+  return FilePickerModule.shareFile(path) as Promise<ShareFileResult | void>
 }
 export const removeManagedFolder = async(_path: string) => {
   throw unsupportedError('Managed folder removal')

@@ -1,28 +1,17 @@
-import { updateSetting } from '@/core/common'
-import { useI18n } from '@/lang'
-import { createStyle } from '@/utils/tools'
 import { memo } from 'react'
-import { View } from 'react-native'
-import { useSettingValue } from '@/store/setting/hook'
+import { useI18n } from '@/lang'
+import KeySwitchRow from '../Basic/components/KeySwitchRow'
 
-import CheckBoxItem from '../../components/CheckBoxItem'
-
-export default memo(() => {
+// 纯透传开关行：读 player.isS2t → 原样写回，无附加副作用，
+// 故直接复用 KeySwitchRow，不再单独维护 useSettingValue + updateSetting 样板。
+export default memo(({ isLast = false }: { isLast?: boolean }) => {
   const t = useI18n()
-  const isS2t = useSettingValue('player.isS2t')
-  const setS2T = (isS2t: boolean) => {
-    updateSetting({ 'player.isS2t': isS2t })
-  }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem check={isS2t} onChange={setS2T} label={t('setting_play_s2t')} />
-    </View>
+    <KeySwitchRow
+      settingKey="player.isS2t"
+      label={t('setting_play_s2t')}
+      isLast={isLast}
+    />
   )
-})
-
-const styles = createStyle({
-  content: {
-    marginTop: 5,
-  },
 })

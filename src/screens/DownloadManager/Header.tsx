@@ -1,8 +1,8 @@
 import { memo } from 'react'
-import { View, TouchableOpacity } from 'react-native'
-import { Icon } from '@/components/common/Icon'
+import { View } from 'react-native'
 import { pop } from '@/navigation'
 import Text from '@/components/common/Text'
+import BackPill from '@/components/common/BackPill'
 import { useStatusbarHeight } from '@/store/common/hook'
 import { createStyle } from '@/utils/tools'
 import { scaleSizeH } from '@/utils/pixelRatio'
@@ -17,11 +17,10 @@ export default memo(({ componentId }: { componentId: string }) => {
   return (
     <View style={{ height: HEADER_HEIGHT + statusBarHeight, paddingTop: statusBarHeight }}>
       <View style={styles.container}>
-        <TouchableOpacity onPress={back} style={{ ...styles.button, width: HEADER_HEIGHT }}>
-          <Icon name="chevron-left" size={18} />
-        </TouchableOpacity>
-        <Text numberOfLines={1} size={16} style={styles.title}>下载管理</Text>
-        <View style={{ width: HEADER_HEIGHT }} />
+        <BackPill onPress={back} />
+        <Text numberOfLines={1} size={17} style={styles.title}>下载管理</Text>
+        {/* 与左侧返回胶囊等宽的占位，保证标题视觉居中 */}
+        <View style={styles.spacer} />
       </View>
     </View>
   )
@@ -32,13 +31,14 @@ const styles = createStyle({
     flexDirection: 'row',
     alignItems: 'center',
     height: '100%',
+    paddingHorizontal: 12,
   },
-  button: {
-    justifyContent: 'center',
-    alignItems: 'center',
+  spacer: {
+    width: 52,
   },
   title: {
     flex: 1,
     textAlign: 'center',
+    fontWeight: '700',
   },
 })

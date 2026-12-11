@@ -1,55 +1,34 @@
 import { memo, useMemo } from 'react'
-import { StyleSheet, View } from 'react-native'
 
-import SubTitle from '../../components/SubTitle'
-import CheckBox from '@/components/common/CheckBox'
 import { useSettingValue } from '@/store/setting/hook'
 import { updateSetting } from '@/core/common'
 import { useI18n } from '@/lang'
 import { TRY_QUALITYS_LIST } from '@/core/music/utils'
+import SettingsCard from '../Basic/components/SettingsCard'
+import CheckRow from '../Basic/components/CheckRow'
 
-const useActive = (id: LX.Quality) => {
-  const q = useSettingValue('download.quality')
-  const isActive = useMemo(() => q == id, [q, id])
-  return isActive
-}
-
-const Item = ({ id, name }: { id: LX.Quality, name: string }) => {
-  const isActive = useActive(id)
-  return (
-    <CheckBox
-      marginRight={8}
-      block
-      check={isActive}
-      label={name}
-      onChange={() => {
-        updateSetting({ 'download.quality': id })
-      }}
-      need
-    />
-  )
-}
-
+// 下载音质：单选卡片（卡头标题 + 勾选行，选中即改值），与「基本设置」的
+// 「内置音源 / 分享方式」同一形态。选项仍来自 TRY_QUALITYS_LIST + 128k，
+// 顺序与可见文案（t(q)）保持原样，只换外壳。
 export default memo(() => {
   const t = useI18n()
+  const quality = useSettingValue('download.quality')
+
   const qualityList = useMemo(() => {
     return [...TRY_QUALITYS_LIST, '128k'].reverse() as LX.Quality[]
   }, [])
 
   return (
-    <SubTitle title={t('setting_download_quality')}>
-      <View style={styles.list}>
-        {qualityList.map((q) => (
-          <Item name={t(q)} id={q} key={q} />
-        ))}
-      </View>
-    </SubTitle>
+    <SettingsCard title={t('setting_download_quality')}>
+      {qualityList.map((q, index) => (
+        <CheckRow
+          key={q}
+          label={t(q)}
+          checked={quality == q}
+          onPress={() => { updateSetting({ 'download.quality': q }) }}
+          isLast={index === qualityList.length - 1}
+        />
+      ))}
+    </SettingsCard>
   )
-})
-
-const styles = StyleSheet.create({
-  list: {
-    flexDirection: 'column',
-    flexWrap: 'wrap',
-  },
 })

@@ -1,8 +1,10 @@
 import { forwardRef, useImperativeHandle, useMemo, useState } from 'react'
-import { TouchableOpacity } from 'react-native'
+import { TouchableOpacity, View } from 'react-native'
 
 import { Icon } from '@/components/common/Icon'
+import BackPill from '@/components/common/BackPill'
 import { BorderWidths } from '@/theme'
+import { designSpacing } from '@/theme/DesignTokens'
 import { useTheme } from '@/store/theme/hook'
 import { useActiveListId, useListFetching } from '@/store/list/hook'
 import listState from '@/store/list/state'
@@ -71,16 +73,28 @@ export default forwardRef<ActiveListType, ActiveListProps>(
           borderBottomColor: theme['c-border-background'],
         }}
       >
-        <Icon
-          style={styles.currentListIcon}
-          color={theme['c-button-font']}
-          name={onBack ? 'chevron-left' : 'chevron-right'}
-          size={onBack ? 18 : 12}
-        />
+        {onBack ? (
+          <>
+            <View style={styles.backWrap}>
+              <BackPill onPress={onBack} />
+            </View>
+            {/* 弹性占位：把右侧的视图切换 / 搜索按钮推到行尾（原由列表名的 flex:1 承担） */}
+            <View style={styles.flexSpacer} />
+          </>
+        ) : (
+          <Icon
+            style={styles.currentListIcon}
+            color={theme['c-button-font']}
+            name="chevron-right"
+            size={12}
+          />
+        )}
         {fetching ? <Loading color={theme['c-button-font']} style={styles.loading} /> : null}
-        <Text style={styles.currentListText} numberOfLines={1} color={theme['c-button-font']}>
-          {onBack ? '返回' : currentListName}
-        </Text>
+        {onBack ? null : (
+          <Text style={styles.currentListText} numberOfLines={1} color={theme['c-button-font']}>
+            {currentListName}
+          </Text>
+        )}
         <TouchableOpacity style={styles.currentListBtns} onPress={onToggleView}>
           <Icon color={theme['c-button-font']} name={showCover ? 'menu' : 'album'} />
         </TouchableOpacity>
@@ -108,6 +122,13 @@ const styles = createStyle({
     paddingRight: 10,
     // paddingTop: 10,
     // paddingBottom: 0,
+  },
+  backWrap: {
+    paddingLeft: designSpacing.sm,
+    paddingRight: designSpacing.xs,
+  },
+  flexSpacer: {
+    flex: 1,
   },
   currentListText: {
     flex: 1,

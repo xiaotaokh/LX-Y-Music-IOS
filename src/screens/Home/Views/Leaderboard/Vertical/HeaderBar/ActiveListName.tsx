@@ -4,14 +4,13 @@ import { View } from 'react-native'
 import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
 import Text from '@/components/common/Text'
-import { designSpacing } from '@/theme/DesignTokens'
+import { designSpacing, designTypography } from '@/theme/DesignTokens'
 
 export interface ActiveListNameType {
   setBound: (id: string, name: string) => void
 }
 
-// 当前榜单名展示。原「点击打开侧边栏抽屉」交互已随抽屉一并移除，
-// 榜单切换入口统一收敛到推荐页的排行榜区块。
+// 当前榜单名展示（页头副标题）：小号灰字，紧跟主标题；榜单切换入口统一收敛到推荐页的排行榜区块。
 export default forwardRef<ActiveListNameType>((_props, ref) => {
   const theme = useTheme()
   const [currentListName, setCurrentListName] = useState('')
@@ -28,7 +27,7 @@ export default forwardRef<ActiveListNameType>((_props, ref) => {
 
   return (
     <View style={styles.currentList}>
-      <Text numberOfLines={1} style={styles.currentListText} color={theme['c-font']}>
+      <Text numberOfLines={1} style={styles.currentListText} size={designTypography.caption} color={theme['c-font-label']}>
         {currentListName}
       </Text>
     </View>
@@ -39,13 +38,12 @@ const styles = createStyle({
   currentList: {
     flexShrink: 1,
     flexDirection: 'row',
-    paddingLeft: designSpacing.sm,
-    paddingRight: designSpacing.xs,
-    paddingBottom: 4,
     alignItems: 'center',
+    marginLeft: designSpacing.xs,
+    paddingRight: designSpacing.xs,
   },
   currentListText: {
     flexShrink: 1,
-    fontWeight: '600',
+    fontWeight: '500',
   },
 })

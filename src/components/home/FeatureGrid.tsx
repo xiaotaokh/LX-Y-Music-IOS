@@ -40,11 +40,14 @@ const MOVED_INTO_DISCOVERY_IDS = new Set<NAV_ID_Type>([
   'nav_play_history',
 ])
 
+// 「本地与下载」已提升到「我的」页顶部，不再出现在底部更多功能列表
+const MOVED_TO_MYLIST_TOP_IDS = new Set<NAV_ID_Type>(['nav_local_download'])
+
 const renderIcon = (icon: string, color: string) => {
   if (icon.startsWith('svg:')) {
-    return <SvgIcon name={icon.slice(4)} size={21} color={color} />
+    return <SvgIcon name={icon.slice(4)} size={19} color={color} />
   }
-  return <Icon name={icon} size={21} color={color} />
+  return <Icon name={icon} size={19} color={color} />
 }
 
 // 更多功能列表：原卡片网格已改为与歌单卡片一致的行式列表。
@@ -69,7 +72,8 @@ const FeatureGrid = memo(() => {
         nav_tx_playlist: txCookie,
       }
       const items: FeatureItem[] = NAV_MENUS.filter(
-        menu => !TAB_IDS.has(menu.id) && !MOVED_INTO_DISCOVERY_IDS.has(menu.id) && (navStatus[menu.id] ?? true) &&
+        menu => !TAB_IDS.has(menu.id) && !MOVED_INTO_DISCOVERY_IDS.has(menu.id) && !MOVED_TO_MYLIST_TOP_IDS.has(menu.id) &&
+          (navStatus[menu.id] ?? true) &&
           (!NAV_COOKIE_GATED_IDS[menu.id] || !!cookieMap[menu.id]) &&
           (myListVisibility[menu.id] ?? true),
       ).map(({ id, icon }) => ({ id, icon }))
@@ -97,8 +101,8 @@ const FeatureGrid = memo(() => {
   // 图标底框：与歌单卡片的封面占位同款圆角方块
   const iconBoxStyle = useMemo(
     () => ({
-      width: 40,
-      height: 40,
+      width: 36,
+      height: 36,
       borderRadius: designRadius.md,
       backgroundColor: theme['c-primary-background'],
       alignItems: 'center' as const,
@@ -136,7 +140,7 @@ const FeatureGrid = memo(() => {
           </View>
           <Text
             style={styles.label}
-            size={16}
+            size={15}
             color={theme['c-font']}
             numberOfLines={1}
           >
@@ -159,7 +163,7 @@ const styles = createStyle({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: scaleSizeH(64),
+    height: scaleSizeH(58),
     paddingHorizontal: designSpacing.md,
     marginBottom: designSpacing.sm,
     borderRadius: designRadius.md,

@@ -4,23 +4,26 @@
 
 import { memo, useEffect, useState, useCallback, useRef } from 'react'
 import { View, FlatList, RefreshControl, BackHandler, StyleSheet, Keyboard, TouchableOpacity } from 'react-native'
-import ListItem from './ListItem'
 import { subscribePlaylist, unsubscribePlaylist } from '@/utils/musicSdk/kg/utils/api'
 import { getPlaylistIndex } from '@/core/playlistIndex'
+import { setNavActiveId } from '@/core/common'
 import { useI18n } from '@/lang'
 import { useTheme } from '@/store/theme/hook'
 import Text from '@/components/common/Text'
-import { toast, confirmDialog } from '@/utils/tools'
-import SonglistDetail from '../../../SonglistDetail'
+import { createStyle, toast, confirmDialog } from '@/utils/tools'
 import commonState from '@/store/common/state'
 import { useSettingValue } from '@/store/setting/hook'
 import Menu, { type MenuType, type Position } from '@/components/common/Menu'
 import ConfirmAlert, { type ConfirmAlertType } from '@/components/common/ConfirmAlert'
 import Input from '@/components/common/Input'
+import SwipeBackArea from '@/components/common/SwipeBackArea'
+import BackPill from '@/components/common/BackPill'
 import { useHorizontalMode } from '@/utils/hooks'
 import { designSpacing } from '@/theme/DesignTokens'
 import PageTopInset from '@/components/common/PageTopInset'
 import { useBottomOverlayInset } from '@/store/common/hook'
+import SonglistDetail from '../../../SonglistDetail'
+import ListItem from './ListItem'
 
 interface PlaylistInfo {
   id: string
@@ -144,6 +147,11 @@ export default memo(() => {
     setSelectedPlaylist(null)
   }, [])
 
+  // 左缘侧滑返回推荐页（详情页打开时由详情页自身的侧滑先关闭详情）
+  const handleBackToDiscovery = useCallback(() => {
+    setNavActiveId('nav_discovery')
+  }, [])
+
   const handleMenuPress = useCallback((item: PlaylistInfo, position: Position) => {
     selectedItemRef.current = item
     setMenuVisible(true)
@@ -252,6 +260,9 @@ export default memo(() => {
   ), [numColumns, handleItemPress, handleMenuPress])
 
   return (
+    // 「酷狗歌单」页面**不铺**底色，整页透明，与歌单二级页保持一致。
+    // 历史：这里曾铺 c-content-background（受「设置 - 主题设置 - 底色透明度」控制），
+    // 但整页铺一层白会把背景图罩住，观感不好；用户要求移除。
     <View style={{ flex: 1 }}>
       <View
         style={[{ flex: 1, overflow: 'hidden' }, selectedPlaylist ? { opacity: 0 } : null]}
@@ -265,12 +276,15 @@ export default memo(() => {
             <>
               <PageTopInset />
               <View style={styles.titleRow}>
-                <Text style={styles.titleText} size={34} color={theme['c-font']}>
+                <Text style={styles.titleText} size={26} color={theme['c-font']}>
                   {t('nav_kg_playlist')}
                 </Text>
                 <View style={[styles.tabBar]}>
                   {renderTab('created', `自建歌单 (${createdPlaylists.length})`)}
                   {renderTab('collected', `收藏歌单 (${collectedPlaylists.length})`)}
+                </View>
+                <View style={styles.backWrap}>
+                  <BackPill onPress={handleBackToDiscovery} />
                 </View>
               </View>
             </>
@@ -283,6 +297,7 @@ export default memo(() => {
           refreshControl={
             <RefreshControl
               colors={[theme['c-primary']]}
+              tintColor={theme['c-primary']}
               refreshing={refreshing}
               onRefresh={onRefresh}
             />
@@ -299,6 +314,7 @@ export default memo(() => {
           }
         />
       </View>
+      <SwipeBackArea onBack={handleBackToDiscovery} />
       {selectedPlaylist && (
         <View style={[StyleSheet.absoluteFill]}>
           <SonglistDetail info={selectedPlaylist} onBack={handleBack} initialScrollToInfo={null} />
@@ -331,7 +347,7 @@ export default memo(() => {
   )
 })
 
-const styles = StyleSheet.create({
+const styles = createStyle({
   itemWrapper: {
     flex: 1,
     maxWidth: '50%',
@@ -339,13 +355,16 @@ const styles = StyleSheet.create({
   titleRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    // 与歌单卡片的 marginHorizontal(md=16) 对齐，标题与列表左右缩进一致
-    paddingHorizontal: designSpacing.md,
+    // 与歌单卡片的左右缩进（lg=24）对齐
+    paddingHorizontal: designSpacing.lg,
     marginBottom: designSpacing.sm,
   },
   titleText: {
-    fontWeight: '800',
-    lineHeight: 36,
+    fontWeight: '700',
+  },
+  backWrap: {
+    marginLeft: designSpacing.xs,
+    paddingBottom: designSpacing.xs,
   },
   tabBar: {
     flexDirection: 'row',

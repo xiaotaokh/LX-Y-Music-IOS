@@ -11,11 +11,12 @@ export interface LoadingProps extends Omit<ActivityIndicatorProps, 'size'> {
   label?: string
 }
 
-const LoadingLabel = ({ style, label, ...props }: LoadingProps) => {
+const LoadingLabel = ({ style, label, size = 15, color, ...props }: LoadingProps) => {
   return (
     <>
-      <ActivityIndicator style={StyleSheet.compose(styles.loadingLabel, style)} {...props} />
-      <Text color={props.color} size={props.size! * 0.8}>
+      <ActivityIndicator style={StyleSheet.compose(styles.loadingLabel, style)} size={setSpText(size)} color={color} {...props} />
+      {/* Text 内部会对 size 做一次 setSpText，这里必须传原始字号，避免二次缩放 */}
+      <Text color={color} size={size * 0.8}>
         {label}
       </Text>
     </>
@@ -26,7 +27,7 @@ export default memo(({ size = 15, label, ...props }: LoadingProps) => {
   const theme = useTheme()
 
   return label ? (
-    <LoadingLabel color={theme['c-font-label']} size={setSpText(size)} label={label} {...props} />
+    <LoadingLabel color={theme['c-font-label']} size={size} label={label} {...props} />
   ) : (
     <ActivityIndicator color={theme['c-font-label']} size={setSpText(size)} {...props} />
   )

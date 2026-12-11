@@ -512,14 +512,14 @@ final class LXEqualizerAudioMixController {
             }
         )
 
-        var tap: MTAudioProcessingTap?
+        var tapRef: Unmanaged<MTAudioProcessingTap>?
         let status = MTAudioProcessingTapCreate(
             kCFAllocatorDefault,
             &callbacks,
             kMTAudioProcessingTapCreationFlag_PostEffects,
-            &tap
+            &tapRef
         )
-        guard status == noErr else { return nil }
+        guard status == noErr, let tap = tapRef?.takeRetainedValue() else { return nil }
         return tap
     }
 

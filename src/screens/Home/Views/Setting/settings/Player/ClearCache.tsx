@@ -1,19 +1,21 @@
 import { memo, useState, useEffect } from 'react'
-import { View } from 'react-native'
 
-import SubTitle from '../../components/SubTitle'
-import Button from '../../components/Button'
-import CheckBox from '@/components/common/CheckBox'
 import { toast, confirmDialog, createStyle, resetNotificationPermissionCheck, resetIgnoringBatteryOptimizationCheck } from '@/utils/tools'
 import { sizeFormate } from '@/utils'
 import { useSettingValue } from '@/store/setting/hook'
 import { updateSetting } from '@/core/common'
 import { useI18n } from '@/lang'
+import { useTheme } from '@/store/theme/hook'
 import Text from '@/components/common/Text'
+import { designSpacing } from '@/theme/DesignTokens'
 import { getAppCacheSize, clearAppCache, enforceCacheLimit } from '@/utils/nativeModules/cache'
 import { clearLyric, clearMusicUrl, clearOtherSource, getMetaCache } from '@/utils/data'
 import { clearSonglistDetailCache, getSonglistDetailCacheSummary } from '@/utils/data/songlistDetail'
 import { clearPlaylistIndexCache, getPlaylistIndexCacheSummary } from '@/utils/data/playlistIndex'
+import ControlRow from '../Basic/components/ControlRow'
+import SettingsCard from '../Basic/components/SettingsCard'
+import OptionPillGrid from '../Basic/components/OptionPillGrid'
+import Button from '../../components/Button'
 
 // 缓存大小上限预设（MB，0 = 不限制）
 const CACHE_LIMIT_OPTIONS = [
@@ -25,16 +27,18 @@ const CACHE_LIMIT_OPTIONS = [
   { value: 2048, label: '2GB' },
 ]
 
-const CacheRow = ({ label, action, disabled, onPress }: {
+// 一行「统计说明 + 清理按钮」：标签走 ControlRow（与其它卡片行同一行语言），
+// 右侧是紧凑描边按钮。长统计文字交给 ControlRow 换两行，不再截断。
+const CacheRow = ({ label, action, disabled, onPress, isLast }: {
   label: string
   action: string
   disabled?: boolean
   onPress: () => void
+  isLast?: boolean
 }) => (
-  <View style={styles.row}>
-    <Text size={12} style={styles.rowLabel} numberOfLines={2}>{label}</Text>
-    <Button disabled={disabled} onPress={onPress}>{action}</Button>
-  </View>
+  <ControlRow label={label} isLast={isLast}>
+    <Button variant="outline" compact disabled={disabled} onPress={onPress}>{action}</Button>
+  </ControlRow>
 )
 
 /**
@@ -51,7 +55,9 @@ const CacheRow = ({ label, action, disabled, onPress }: {
  */
 export default memo(() => {
   const t = useI18n()
+  const theme = useTheme()
   const cacheLimit = useSettingValue('player.cacheLimit')
+
   const [appCacheSize, setAppCacheSize] = useState<string | null>(null)
   const [songlistCache, setSonglistCache] = useState<{ count: number, songCount: number, size: number } | null>(null)
   const [playlistIndexCache, setPlaylistIndexCache] = useState<{ count: number, playlistCount: number } | null>(null)
@@ -213,8 +219,8 @@ export default memo(() => {
   }, [cacheLimit])
 
   return (
-    <SubTitle title={t('setting__other_resource_cache')}>
-      <View style={styles.list}>
+    <>
+      <SettingsCard title={t('setting__other_resource_cache')}>
         <CacheRow
           label={appCacheSize == null
             ? t('setting_other_cache_getting')
@@ -262,45 +268,29 @@ export default memo(() => {
           action={t('setting__other_other_source_clear_btn')}
           disabled={otherSourceCleaning || !metaCache?.otherSourceKeys.length}
           onPress={handleClearOtherSourceCache}
+          isLast
         />
-      </View>
-      <Text size={12} style={styles.limitTitle}>缓存大小上限（超出后自动清理最旧的缓存）</Text>
-      <View style={styles.limitList}>
-        {CACHE_LIMIT_OPTIONS.map((opt) => (
-          <CheckBox
-            key={opt.value}
-            marginRight={8}
-            check={Number(cacheLimit) == opt.value}
-            label={opt.label}
-            onChange={() => { handleSetCacheLimit(opt.value) }}
-            need
-          />
-        ))}
-      </View>
-    </SubTitle>
+      </SettingsCard>
+      <SettingsCard title="缓存大小上限">
+        {/* 说明段与「字体大小」卡的预览区同规格：卡头下方一段次级文字，再跟选项 */}
+        <Text size={12} style={styles.limitTip} color={theme['c-600']}>
+          超出上限后自动清理最旧的缓存；选「不限制」则不自动清理。
+        </Text>
+        <OptionPillGrid
+          options={CACHE_LIMIT_OPTIONS}
+          activeValue={Number(cacheLimit)}
+          onSelect={handleSetCacheLimit}
+          fillActive
+        />
+      </SettingsCard>
+    </>
   )
 })
 
 const styles = createStyle({
-  list: {
-    gap: 4,
-    marginBottom: 6,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  rowLabel: {
-    flex: 1,
-    marginRight: 8,
-  },
-  limitTitle: {
-    marginBottom: 4,
-  },
-  limitList: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginBottom: 5,
+  limitTip: {
+    paddingTop: designSpacing.sm,
+    paddingBottom: designSpacing.sm,
+    lineHeight: 18,
   },
 })

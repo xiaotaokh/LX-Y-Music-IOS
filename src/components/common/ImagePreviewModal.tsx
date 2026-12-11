@@ -78,6 +78,9 @@ export default memo(({ visible, url, name = 'image', onClose }: Props) => {
     <Modal
       animationType="fade"
       transparent={true}
+      // iPad 上透明 Modal 必须 overFullScreen，否则会回退成 pageSheet 导致呈现异常
+      presentationStyle="overFullScreen"
+      supportedOrientations={['portrait', 'landscape']}
       hardwareAccelerated={true}
       statusBarTranslucent={true}
       visible={visible}

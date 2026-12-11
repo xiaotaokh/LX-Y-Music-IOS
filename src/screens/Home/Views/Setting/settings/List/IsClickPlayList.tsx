@@ -1,13 +1,11 @@
-import { updateSetting } from '@/core/common'
-import { useI18n } from '@/lang'
-import { createStyle } from '@/utils/tools'
 import { memo } from 'react'
-import { View } from 'react-native'
+import { useI18n } from '@/lang'
 import { useSettingValue } from '@/store/setting/hook'
+import { updateSetting } from '@/core/common'
+import SwitchRow from '../Basic/components/SwitchRow'
 
-import CheckBoxItem from '../../components/CheckBoxItem'
-
-export default memo(() => {
+// 与其它设置页统一：Basic/SwitchRow（标签 + 说明 + 右侧 iOS 开关）。
+export default memo(({ isLast = false }: { isLast?: boolean }) => {
   const t = useI18n()
   const isClickPlayList = useSettingValue('list.isClickPlayList')
   const setClickPlayList = (isClickPlayList: boolean) => {
@@ -15,19 +13,12 @@ export default memo(() => {
   }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem
-        check={isClickPlayList}
-        onChange={setClickPlayList}
-        label={t('setting_list_click_action')}
-      />
-    </View>
+    <SwitchRow
+      label={t('setting_list_click_action_title')}
+      description={t('setting_list_click_action_desc')}
+      value={isClickPlayList}
+      onChange={setClickPlayList}
+      isLast={isLast}
+    />
   )
-})
-
-const styles = createStyle({
-  content: {
-    marginTop: 5,
-    // marginBottom: 15,
-  },
 })

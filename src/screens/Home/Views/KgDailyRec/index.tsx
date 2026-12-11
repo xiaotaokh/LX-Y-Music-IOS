@@ -1,16 +1,17 @@
 import { memo, useRef, useState, useCallback } from 'react'
 import { TouchableOpacity, View, ScrollView } from 'react-native'
+import PagerView, { type PagerViewOnPageSelectedEvent } from 'react-native-pager-view'
 import Text from '@/components/common/Text'
 import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
 import { designSpacing } from '@/theme/DesignTokens'
-import PagerView, { type PagerViewOnPageSelectedEvent } from 'react-native-pager-view'
-import RecSongs from './RecSongs'
 import { BorderWidths } from '@/theme'
 import { setNavActiveId } from '@/core/common'
 import PageTopInset from '@/components/common/PageTopInset'
 import SwipeBackArea from '@/components/common/SwipeBackArea'
+import BackPill from '@/components/common/BackPill'
+import RecSongs from './RecSongs'
 
 type TabType = 'recommend' | 'everyday'
 
@@ -89,9 +90,10 @@ export default memo(() => {
       <View style={styles.titleBlock}>
         {/* 与「推荐」页大标题同一条水平线：同字号/字重，标题行与推荐页 header 行等高、垂直居中 */}
         <View style={styles.titleRow}>
-          <Text style={styles.titleText} size={34} color={theme['c-font']}>
+          <Text style={styles.titleText} size={26} color={theme['c-font']}>
             {t('nav_kg_daily_rec')}
           </Text>
+          <BackPill onPress={handleBackToDiscovery} />
         </View>
         <Tabs activeTab={activeTab} onTabChange={handleTabChange} />
       </View>
@@ -99,6 +101,9 @@ export default memo(() => {
   )
 
   return (
+    // 「酷狗推荐」页面**不铺**底色，整页透明，与歌单二级页保持一致。
+    // 历史：这里曾铺 c-content-background（受「设置 - 主题设置 - 底色透明度」控制），
+    // 但整页铺一层白会把背景图罩住，观感不好；用户要求移除。
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>
         {/* 固定页头：页头（标题 + tab）不再作为列表的 ListHeaderComponent 塞进内容里，
@@ -133,10 +138,12 @@ const styles = createStyle({
   // 标题垂直居中后，两页大标题才落在同一条水平线上
   titleRow: {
     minHeight: 42,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   titleText: {
-    fontWeight: '800',
+    fontWeight: '700',
     // 不写死 lineHeight：行高小于字高会把字形往上顶（更贴状态栏）、字号放大时还会裁掉笔画，
     // 与「推荐」页大标题一致，交给系统按字体度量计算
   },

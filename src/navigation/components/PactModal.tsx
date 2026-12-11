@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect } from 'react'
-import { View, ScrollView, Alert, Image, Platform, AppState } from 'react-native'
+import { View, ScrollView, Alert, AppState } from 'react-native'
 import { Navigation } from 'react-native-navigation'
 
 import Button from '@/components/common/Button'
@@ -8,9 +8,8 @@ import { useSettingValue } from '@/store/setting/hook'
 import { useTheme } from '@/store/theme/hook'
 import Text from '@/components/common/Text'
 import ModalContent from './ModalContent'
-import { exitApp } from '@/utils/nativeModules/utils'
+import { clearAppDataAndExit } from '@/utils/nativeModules/utils'
 import { updateSetting } from '@/core/common'
-import { checkAnnouncement } from '@/core/announcement'
 import { initDeeplink } from '@/core/init/deeplink'
 import settingState from '@/store/setting/state'
 import { designRadius, designSpacing, designTypography } from '@/theme/DesignTokens'
@@ -33,32 +32,16 @@ const disposeFreeTipWaiters = () => {
   }
 }
 
-// 首次签署协议后的公告检查。
-// 放在免费开源提示的「好的」回调里（而不是签署瞬间）：让公告严格排在提示之后，
-// 避免原生 Alert 与公告 overlay 同时出现、互相遮挡（overlay window 可能压在 Alert 上，
-// 那样用户点不到提示上的按钮）。400ms 留给 Alert 的关闭动画。
-// 万一这一步没走到（例如期间应用被杀），下次启动仍会在「已同意协议」分支再检查一次，
-// 公告不会因此漏掉。
-const scheduleAnnouncementCheckAfterPact = () => {
-  setTimeout(() => {
-    void checkAnnouncement(false)
-  }, 400)
-}
-
 const showFreeOpenSourceTip = () => {
   disposeFreeTipWaiters()
   Alert.alert(
     '',
-    Buffer.from(
-      'e69cace8bdafe4bbb6e5ae8ce585a8e5858de8b4b9e4b894e5bc80e6ba90efbc8ce5a682e69e9ce4bda0e698afe88b1e992b1e4b9b0e79a84efbc8ce8afb7e79bb4e68ea5e7bb99e5b7aee8af84efbc810a0a5468697320736f667477617265206973206672656520616e64206f70656e20736f757263652e',
-      'hex',
-    ).toString(),
+    '本软件完全免费且开源，如果你是付费购买的，请直接给差评！\n\nThis software is free and open source.',
     [
       {
-        text: Buffer.from('e5a5bde79a8420284f4b29', 'hex').toString(),
+        text: '好的 (OK)',
         onPress: () => {
           void initDeeplink()
-          scheduleAnnouncementCheckAfterPact()
         },
       },
     ],
@@ -209,19 +192,6 @@ const Content = () => {
         <Text selectable style={styles.text}>
           * 若协议更新，恕不另行通知，可到开源地址查看。
         </Text>
-        <View style={styles.rewardWrap}>
-          <Text selectable style={styles.bold}>
-            赞赏支持{'\n'}
-          </Text>
-          <Text selectable style={styles.text}>
-            若你觉得本软件不错，欢迎赞赏支持开发者：{'\n'}
-          </Text>
-          <Image
-            source={require('@/resources/images/reward-qrcode.jpg')}
-            style={styles.rewardImage}
-            resizeMode="contain"
-          />
-        </View>
       </ScrollView>
     </View>
   )
@@ -234,20 +204,16 @@ const Footer = ({ componentId }: { componentId: string }) => {
   const [time, setTime] = useState(5)
 
   const handleRejct = () => {
-    // 不接受协议就等于不能使用本软件。Android 上 exitApp 会真正结束进程；
-    // iOS 上 BackHandler.exitApp() 是空实现（RN 未提供，App Store 规范也不允许应用自行退出），
-    // 旧代码直接调用它使「不接受」成了死按钮——既不退出也不关弹窗，用户会以为卡死。
-    // iOS 改为明确告知：需要用户自己关闭应用并删除数据。
-    if (Platform.OS === 'ios') {
-      void tipDialog({
-        title: '无法继续使用',
-        message: '你选择了不接受本协议，本软件将无法继续使用。\n请从后台任务列表上滑关闭本应用（或重启设备），并在系统设置中删除本应用以清除数据。',
-        btnText: '我知道了',
-      })
-      return
-    }
-    exitApp()
-    // Navigation.dismissOverlay(componentId)
+    // 不接受协议就等于不能使用本软件。确认后必须清除全部数据并退出：
+    // iOS 上 BackHandler.exitApp() 是空实现（RN 未提供），退出与清数据都由原生
+    // clearAppDataAndExit 完成（删除沙盒数据后 exit(0)），否则下次启动会带着旧数据。
+    void tipDialog({
+      title: '无法继续使用',
+      message: '你选择了不接受本协议，本软件将无法继续使用。\n点击「我知道了」后将清除本软件的全部数据并退出。',
+      btnText: '我知道了',
+    }).then(() => {
+      void clearAppDataAndExit()
+    })
   }
 
   const handleConfirm = () => {
@@ -347,19 +313,6 @@ const styles = createStyle({
     paddingLeft: designSpacing.sm,
     paddingRight: designSpacing.sm,
     paddingBottom: designSpacing.sm,
-  },
-  rewardWrap: {
-    marginTop: designSpacing.sm,
-    paddingLeft: designSpacing.sm,
-    paddingRight: designSpacing.sm,
-    paddingBottom: designSpacing.sm,
-  },
-  rewardImage: {
-    width: 200,
-    height: 200,
-    marginTop: designSpacing.xs,
-    borderRadius: designRadius.md,
-    alignSelf: 'center',
   },
   btns: {
     flexDirection: 'row',

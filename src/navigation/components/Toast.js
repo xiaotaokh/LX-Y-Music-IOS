@@ -17,11 +17,13 @@ const Toast = ({ componentId, message = '', duration = 2000, position = 'bottom'
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      try {
-        void Navigation.dismissOverlay(componentId)
-      } catch (err) {
+      // dismissOverlay 返回 Promise，对已失效的 componentId 会异步 reject
+      // （如新 toast 抢先 dismiss 了上一个浮层），必须挂 catch —— try/catch 只能
+      // 拦住同步异常，拦不住 Promise rejection，此前会冒出
+      // "Possible unhandled promise rejection: ComponentId not found"。
+      Navigation.dismissOverlay(componentId).catch(() => {
         // 忽略已 dismiss 的情况
-      }
+      })
     }, duration)
     return () => clearTimeout(timer)
   }, [componentId, duration])

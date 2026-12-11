@@ -47,6 +47,32 @@ const ArtistIcon = ({ size, color }: { size: number, color: string }) => (
   </Svg>
 )
 
+// 歌曲：双八分音符
+const MusicNoteIcon = ({ size, color }: { size: number, color: string }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M9 18V5l12-2v13"
+      stroke={color}
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+    />
+    <Circle cx="6" cy="18" r="3" stroke={color} strokeWidth="1.6" fill="none" />
+    <Circle cx="18" cy="16" r="3" stroke={color} strokeWidth="1.6" fill="none" />
+  </Svg>
+)
+
+// 歌单：列表
+const ListIcon = ({ size, color }: { size: number, color: string }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Circle cx="4" cy="6" r="1.3" fill={color} />
+    <Circle cx="4" cy="12" r="1.3" fill={color} />
+    <Circle cx="4" cy="18" r="1.3" fill={color} />
+    <Path d="M9 6h12M9 12h12M9 18h12" stroke={color} strokeWidth="1.6" strokeLinecap="round" />
+  </Svg>
+)
+
 
 const AlbumDiscIcon = ({ size, color }: { size: number, color: string }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -194,7 +220,7 @@ const FuzzySearchIcon = ({ size, color }: { size: number, color: string }) => (
   </Svg>
 )
 
-const HeartPath =
+export const HeartPath =
   'M512 862.4c-14.4 0-28.8-4.8-41.6-14.4C316.8 725.6 153.6 581.6 153.6 403.2c0-105.6 85.6-191.2 191.2-191.2 56 0 109.6 25.6 145.6 67.2C526.4 237.6 580 212 636 212c105.6 0 191.2 85.6 191.2 191.2 0 178.4-162.4 322.4-305.6 442.4-16 10.4-34.4 16.8-54.4 16.8z'
 
 /**
@@ -235,6 +261,105 @@ const HeartFilledIcon = ({ size, color }: { size: number, color: string }) => (
 )
 
 
+// 调色板（主题设置用）：外轮廓 + 四枚颜料点，参考设计稿的画板图标
+const PaletteIcon = ({ size, color }: { size: number, color: string }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M12 21a9 9 0 1 1 9-9c0 2.2-1.7 3.5-3.5 3.5h-1.6a2.1 2.1 0 0 0-1.6 3.4c.4.5.6 1 .6 1.6 0 .3-.2 1.5-2.9.5z"
+      stroke={color}
+      strokeWidth="1.6"
+      strokeLinejoin="round"
+    />
+    <Circle cx="7.6" cy="11.2" r="1.15" fill={color} />
+    <Circle cx="10" cy="7.6" r="1.15" fill={color} />
+    <Circle cx="14.4" cy="7.6" r="1.15" fill={color} />
+    <Circle cx="16.9" cy="11.2" r="1.15" fill={color} />
+  </Svg>
+)
+
+// 图片加号（自定义背景「选择图片」按钮用）：相框 + 山峦 + 右下角加号。
+// IcoMoon 字体里没有 picture/image 系字形，故按设计稿手绘。
+const ImagePlusIcon = ({ size, color }: { size: number, color: string }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    {/* 相框：右下留出加号的缺口，故只画到 x=15.5 */}
+    <Path
+      d="M20 12.5V6.5A2.5 2.5 0 0 0 17.5 4h-11A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20h6"
+      stroke={color}
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    {/* 山峦 */}
+    <Path
+      d="M4 16.2l3.6-3.6a1.6 1.6 0 0 1 2.3 0l3.4 3.4"
+      stroke={color}
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    {/* 太阳 */}
+    <Circle cx="14.6" cy="8.4" r="1.5" stroke={color} strokeWidth="1.6" />
+    {/* 右下角加号 */}
+    <Line x1="17.6" y1="14.4" x2="17.6" y2="20.4" stroke={color} strokeWidth="1.6" strokeLinecap="round" />
+    <Line x1="14.6" y1="17.4" x2="20.6" y2="17.4" stroke={color} strokeWidth="1.6" strokeLinecap="round" />
+  </Svg>
+)
+
+// 粘贴 / 复制（两块叠放的圆角文档）：平台设置页 Cookie 输入框右侧的粘贴入口。
+// IcoMoon 字体里没有 copy/paste 系字形，按设计稿手绘。
+const PasteIcon = ({ size, color }: { size: number, color: string }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    {/* 后层文档：只露出左上角（被前层遮挡的部分不画） */}
+    <Path
+      d="M15.5 8.5V6.2A2.2 2.2 0 0 0 13.3 4H6.2A2.2 2.2 0 0 0 4 6.2v7.1A2.2 2.2 0 0 0 6.2 15.5h2.3"
+      stroke={color}
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    {/* 前层文档 */}
+    <Rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.2" stroke={color} strokeWidth="1.6" fill="none" />
+  </Svg>
+)
+
+// 顺时针刷新箭头（⟳）：「cookie 歌单缓存与同步」分组标题与「全部同步」按钮用。
+const RefreshIcon = ({ size, color }: { size: number, color: string }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M19.8 12A7.8 7.8 0 1 1 17.4 6.4"
+      stroke={color}
+      strokeWidth="1.8"
+      strokeLinecap="round"
+    />
+    {/* 箭头：折成开口朝右上的两段，指向弧线起点 */}
+    <Path
+      d="M20.2 3.6v3.4h-3.4"
+      stroke={color}
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+)
+
+// QQ 对话气泡（平台登录按钮徽标）：IcoMoon 无对应字形，手绘圆角气泡 + 左下小尾巴。
+const ChatIcon = ({ size, color }: { size: number, color: string }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M12 4.6c4.6 0 8.3 3 8.3 6.8s-3.7 6.8-8.3 6.8c-.9 0-1.8-.1-2.6-.36L5.2 20l1.1-3.2C4.6 15.3 3.7 13.2 3.7 11.4c0-3.8 3.7-6.8 8.3-6.8z"
+      fill={color}
+    />
+  </Svg>
+)
+
+// 酷狗字母 K（平台登录按钮徽标）：粗描边两笔，保证 16pt 下仍清晰。
+const LetterKIcon = ({ size, color }: { size: number, color: string }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M8.6 4.8v14.4" stroke={color} strokeWidth="2.6" strokeLinecap="round" />
+    <Path d="M8.6 12.4l6-6.6M8.6 12.4l6 6.8" stroke={color} strokeWidth="2.6" strokeLinecap="round" />
+  </Svg>
+)
+
 const SvgIcon = memo(({ name, size = 15, rawSize, color = '#000', style }: SvgIconProps) => {
   const finalSize = rawSize ?? scaleSizeW(size)
 
@@ -244,8 +369,16 @@ const SvgIcon = memo(({ name, size = 15, rawSize, color = '#000', style }: SvgIc
         return <CalendarIcon size={finalSize} color={color} />
       case 'artist':
         return <ArtistIcon size={finalSize} color={color} />
+      case 'music-note':
+        return <MusicNoteIcon size={finalSize} color={color} />
+      case 'list':
+        return <ListIcon size={finalSize} color={color} />
       case 'album-disc':
         return <AlbumDiscIcon size={finalSize} color={color} />
+      case 'palette':
+        return <PaletteIcon size={finalSize} color={color} />
+      case 'image-plus':
+        return <ImagePlusIcon size={finalSize} color={color} />
       case 'onedrive':
         return <OneDriveIcon size={finalSize} color={color} />
       case 'webdav':
@@ -272,6 +405,14 @@ const SvgIcon = memo(({ name, size = 15, rawSize, color = '#000', style }: SvgIc
         return <HeartIcon size={finalSize} color={color} />
       case 'heart-filled':
         return <HeartFilledIcon size={finalSize} color={color} />
+      case 'paste':
+        return <PasteIcon size={finalSize} color={color} />
+      case 'refresh':
+        return <RefreshIcon size={finalSize} color={color} />
+      case 'chat':
+        return <ChatIcon size={finalSize} color={color} />
+      case 'letter-k':
+        return <LetterKIcon size={finalSize} color={color} />
       default:
         return null
     }

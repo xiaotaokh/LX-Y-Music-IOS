@@ -67,7 +67,7 @@ export default memo(({ componentId, item, width, viewMode }: { componentId: stri
         <Image url={item.picUrl} style={listStyles.artwork} />
         <View style={listStyles.info}>
           <Text style={listStyles.name} numberOfLines={1}>{item.name}</Text>
-          <Text style={listStyles.time} size={12} color={theme['c-font-label']}>
+          <Text style={listStyles.time} size={13} color={theme['c-font-label']}>
             {item.size} 首
           </Text>
         </View>
@@ -86,7 +86,7 @@ export default memo(({ componentId, item, width, viewMode }: { componentId: stri
       <Text style={gridStyles.name} numberOfLines={1}>{item.name}</Text>
       <View style={gridStyles.metaContainer}>
         <View style={gridStyles.metaTextContainer}>
-          <Text style={gridStyles.time} size={10} color={theme['c-font-label']}>
+          <Text style={gridStyles.time} size={11} color={theme['c-font-label']}>
             {item.size} 首
           </Text>
         </View>

@@ -1,15 +1,15 @@
 import { memo, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
-import { ScrollView, TouchableOpacity, View } from 'react-native'
+import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native'
 
 import PageContent from '@/components/common/PageContent'
 import Text from '@/components/common/Text'
-import { Icon } from '@/components/common/Icon'
+import BackPill from '@/components/common/BackPill'
 import LandscapeCentered from '@/components/layout/LandscapeCentered'
 import { pop } from '@/navigation'
 import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
-import { useSafeAreaBottom, useStatusbarHeight } from '@/store/common/hook'
+import { useSafeAreaBottom, useSafeAreaTop } from '@/store/common/hook'
 import { designSpacing } from '@/theme/DesignTokens'
 import { setComponentId } from '@/core/common'
 import { COMPONENT_IDS } from '@/config/constant'
@@ -51,7 +51,7 @@ export default memo(({ settingId, componentId }: {
   const theme = useTheme()
   const t = useI18n()
   const safeAreaBottom = useSafeAreaBottom()
-  const statusBarHeight = useStatusbarHeight()
+  const safeAreaTop = useSafeAreaTop()
   const appearedAtRef = useRef(0)
   // 深层列表项（如自定义源拖拽排序）在拖拽期间通过 scrollLock 请求锁定祖先滚动容器，
   // 避免iOS 原生 UIScrollView 抢手势导致整页随拖动滚动（与 Setting/Horizontal 的处理一致）。
@@ -75,20 +75,18 @@ export default memo(({ settingId, componentId }: {
   ), [settingId])
 
   const contentStyle = useMemo(() => ({
-    // 设置详情内容离屏幕边缘过近，水平内边距从 lg(24) 提到 xl(32)
-    paddingHorizontal: designSpacing.xl,
+    // 内容区域内边距按设计稿：左右 16pt、底部 12pt（+底部安全区）
+    paddingHorizontal: designSpacing.md,
     paddingTop: designSpacing.sm,
-    paddingBottom: designSpacing.xl + safeAreaBottom,
+    paddingBottom: designSpacing.sm + safeAreaBottom,
   }), [safeAreaBottom])
 
   return (
     <PageContent>
       <LandscapeCentered>
-        <View style={{ ...styles.header, paddingTop: statusBarHeight + designSpacing.sm }}>
-          <TouchableOpacity style={styles.backButton} onPress={handleBack}>
-            <Icon name="chevron-left" size={20} color={theme['c-font']} />
-          </TouchableOpacity>
-          <Text size={18} style={styles.title} color={theme['c-font']} numberOfLines={1}>
+        <View style={{ ...styles.header, paddingTop: safeAreaTop + designSpacing.xs, borderBottomColor: theme['c-border-background'] }}>
+          <BackPill onPress={handleBack} />
+          <Text size={17} style={styles.title} color={theme['c-font']} numberOfLines={1}>
             {t(`setting_${settingId}`)}
           </Text>
           <View style={styles.headerSpace} />
@@ -128,12 +126,8 @@ const styles = createStyle({
     alignItems: 'center',
     paddingBottom: designSpacing.sm,
     paddingHorizontal: designSpacing.sm,
-  },
-  backButton: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
+    // 顶栏底部分隔线：与设计稿一致，整页最顶部有一条通栏细线
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   title: {
     flex: 1,
@@ -141,7 +135,7 @@ const styles = createStyle({
     fontWeight: '600',
   },
   headerSpace: {
-    width: 44,
+    width: 52,
   },
   content: {
     flex: 1,

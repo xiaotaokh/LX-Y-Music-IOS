@@ -1,15 +1,16 @@
 import { memo, useMemo } from 'react'
+import { View } from 'react-native'
 
-import { StyleSheet, View } from 'react-native'
-
-import SubTitle from '../../components/SubTitle'
-import CheckBox from '@/components/common/CheckBox'
+import Text from '@/components/common/Text'
 import { useI18n } from '@/lang'
 import { setFontSize } from '@/core/common'
 import { useFontSize } from '@/store/common/hook'
-import Text from '@/components/common/Text'
-import { getTextSize } from '@/utils/pixelRatio'
 import { useTheme } from '@/store/theme/hook'
+import { createStyle } from '@/utils/tools'
+import { getTextSize } from '@/utils/pixelRatio'
+import { designSpacing } from '@/theme/DesignTokens'
+import OptionPillGrid from './components/OptionPillGrid'
+import SettingsCard from './components/SettingsCard'
 
 const LIST = [
   {
@@ -38,14 +39,9 @@ const LIST = [
   },
 ] as const
 
-type SIZE_TYPE = (typeof LIST)[number]['size']
+const PER_ROW = 3
 
-const useActive = (size: SIZE_TYPE) => {
-  const _size = useFontSize()
-  const isActive = useMemo(() => _size == size, [_size, size])
-  return isActive
-}
-
+// 预览文字：字号随「字体大小」设置实时缩放（保持原有预览逻辑不动）
 const SizeText = () => {
   const size = getTextSize(14) * useFontSize()
   const t = useI18n()
@@ -58,54 +54,46 @@ const SizeText = () => {
   )
 }
 
-const Item = ({ size, label }: { size: SIZE_TYPE, label: string }) => {
-  const isActive = useActive(size)
-  // const [toggleCheckBox, setToggleCheckBox] = useState(false)
-  return (
-    <CheckBox
-      marginRight={8}
-      check={isActive}
-      label={label}
-      onChange={() => {
-        setFontSize(size)
-      }}
-      need
-    />
-  )
-}
-
+// 字体大小设置：卡头 = 标题 + 右侧「（重启后生效）」；卡片内先展示实时缩放预览文字，
+// 下方为 2×3 网格选项（选中项绿描边 + 绿字 + ✓）。
 export default memo(() => {
   const t = useI18n()
+  const theme = useTheme()
+  const activeSize = useFontSize()
 
-  const list = useMemo(() => {
-    return LIST.map((item) => ({ size: item.size, name: t(item.name) }))
-  }, [t])
+  const options = useMemo(
+    () => LIST.map((item) => ({ value: item.size, label: t(item.name) })),
+    [t],
+  )
 
   return (
-    <SubTitle title={t('setting_basic_font_size')}>
+    <SettingsCard
+      title={t('setting_basic_font_size')}
+      right={(
+        <Text size={12} color={theme['c-font-label']}>
+          {t('setting_basic_font_size_restart')}
+        </Text>
+      )}
+    >
       <View style={styles.preview}>
         <SizeText />
       </View>
-      <View style={styles.list}>
-        {list.map(({ size, name }) => (
-          <Item key={size} size={size} label={name} />
-        ))}
-      </View>
-    </SubTitle>
+      <OptionPillGrid
+        options={options}
+        activeValue={activeSize}
+        onSelect={setFontSize}
+        perRow={PER_ROW}
+      />
+    </SettingsCard>
   )
 })
 
-const styles = StyleSheet.create({
+const styles = createStyle({
   preview: {
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
-    // paddingTop: 3,
-    paddingBottom: 10,
-    minHeight: 45,
-  },
-  list: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
+    paddingTop: designSpacing.sm,
+    paddingBottom: designSpacing.sm,
+    minHeight: 40,
   },
 })

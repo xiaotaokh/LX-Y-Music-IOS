@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 import Text from '@/components/common/Text'
 import { View, TouchableOpacity, ScrollView } from 'react-native'
 import { confirmDialog, createStyle } from '@/utils/tools'
@@ -6,6 +6,7 @@ import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
 import { useUserApiList, state as userApiState } from '@/store/userApi'
 import { useSettingValue } from '@/store/setting/hook'
+import { BUILTIN_USER_API_IDS } from '@/config/builtinUserApis'
 import { removeUserApi, setUserApiAllowShowUpdateAlert } from '@/core/userApi'
 import CheckBox from '@/components/common/CheckBox'
 import { Icon } from '@/components/common/Icon'
@@ -96,6 +97,11 @@ export interface UserApiEditModalProps {
 
 export default ({ onExport }: UserApiEditModalProps) => {
   const userApiList = useUserApiList()
+  // 内置音源不属于自定义源管理范围：不可删除/修改，也不在此处导出。
+  const customUserApiList = useMemo(
+    () => userApiList.filter(item => !BUILTIN_USER_API_IDS.includes(item.id)),
+    [userApiList],
+  )
   const apiSource = useSettingValue('common.apiSource')
   const theme = useTheme()
   const t = useI18n()
@@ -123,8 +129,8 @@ export default ({ onExport }: UserApiEditModalProps) => {
   return (
     <ScrollView style={styles.scrollView} keyboardShouldPersistTaps={'always'}>
       <View onStartShouldSetResponder={() => true}>
-        {userApiList.length ? (
-          userApiList.map((item) => {
+        {customUserApiList.length ? (
+          customUserApiList.map((item) => {
             return (
               <ListItem
                 key={item.id}

@@ -1,13 +1,13 @@
+import { memo } from 'react'
 import { updateSetting } from '@/core/common'
 import { useI18n } from '@/lang'
-import { createStyle, toast } from '@/utils/tools'
-import { memo } from 'react'
-import { View } from 'react-native'
+import { toast } from '@/utils/tools'
 import { useSettingValue } from '@/store/setting/hook'
+import SwitchRow from '../Basic/components/SwitchRow'
 
-import CheckBoxItem from '../../components/CheckBoxItem'
-
-export default memo(() => {
+// 卡片行样式同「写入标签」：见 IsWriteTags.tsx 的说明。
+// 注：本页 index.tsx 目前未渲染此项（下载功能默认开启），保留组件与原逻辑不动。
+export default memo(({ isLast = false }: { isLast?: boolean }) => {
   const t = useI18n()
   const isDownloadEnable = useSettingValue('download.enable')
   const handleUpdate = (isDownloadEnable: boolean) => {
@@ -18,19 +18,11 @@ export default memo(() => {
   }
 
   return (
-    <View style={styles.content}>
-      <CheckBoxItem
-        check={isDownloadEnable}
-        onChange={handleUpdate}
-        label={t('setting_download_enable')}
-      />
-    </View>
+    <SwitchRow
+      label={t('setting_download_enable')}
+      value={isDownloadEnable}
+      onChange={handleUpdate}
+      isLast={isLast}
+    />
   )
-})
-
-const styles = createStyle({
-  content: {
-    marginTop: 5,
-    marginBottom: 15,
-  },
 })

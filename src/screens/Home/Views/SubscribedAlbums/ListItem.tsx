@@ -13,6 +13,7 @@ import { addWySubscribedAlbum, removeWySubscribedAlbum } from '@/store/user/acti
 import { formatSingerName } from '@/utils/musicSdk/utils'
 import { type SubscribedAlbumInfo } from '@/store/user/state'
 import { log } from '@/utils/log'
+import { designSpacing } from '@/theme/DesignTokens'
 
 
 export default memo(({ item, showSubscribeButton = false }: { item: any, showSubscribeButton?: boolean }) => {
@@ -82,7 +83,7 @@ export default memo(({ item, showSubscribeButton = false }: { item: any, showSub
   }, [isSubscribed, item])
 
   return (
-    <TouchableOpacity style={styles.container} onPress={handlePress}>
+    <TouchableOpacity style={[styles.container, { borderBottomColor: theme['c-border-background'] }]} onPress={handlePress}>
       <Image url={item.picUrl} style={styles.artwork} />
       <View style={styles.info}>
         <Text size={16} numberOfLines={1}>{item.name}</Text>
@@ -104,9 +105,8 @@ const styles = createStyle({
     height: 100,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 15,
+    paddingHorizontal: designSpacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0,0,0,0.05)',
   },
   artwork: {
     width: 80,

@@ -1,24 +1,11 @@
 import { useRef, forwardRef, useImperativeHandle, useCallback } from 'react'
 import { View } from 'react-native'
-import List, { type ListProps, type ListType, type Status, type RowInfoType } from './List'
-import ListMenu, { type ListMenuType, type Position, type SelectInfo } from './ListMenu'
 import ListMusicMultiAdd, {
   type MusicMultiAddModalType as ListAddMultiType,
 } from '@/components/MusicMultiAddModal'
 import ListMusicAdd, {
   type MusicAddModalType as ListMusicAddType,
 } from '@/components/MusicAddModal'
-import MultipleModeBar, { type MultipleModeBarType, type SelectMode } from './MultipleModeBar'
-import {
-  handleDislikeMusic,
-  handlePlay,
-  handlePlayLater,
-  handleShowArtistDetail,
-  handleShowAlbumDetail,
-  handleLikeMusic,
-  handleTxLikeMusic,
-  handleKgLikeMusic,
-} from './listAction'
 import { handleClearMusicCache } from '@/screens/Home/Views/Mylist/MusicList/listAction'
 import { createStyle, toast } from '@/utils/tools'
 import wyApi from '@/utils/musicSdk/wy/user'
@@ -34,6 +21,19 @@ import { useWySubscribedPlaylists } from '@/store/user/hook.ts'
 import type { SubscribedPlaylistInfo } from '@/store/user/state'
 import { useSettingValue } from '@/store/setting/hook.ts'
 import SimilarSongsModal, { type SimilarSongsModalType } from '@/components/selector/SimilarSongsModal'
+import {
+  handleDislikeMusic,
+  handlePlay,
+  handlePlayLater,
+  handleShowArtistDetail,
+  handleShowAlbumDetail,
+  handleLikeMusic,
+  handleTxLikeMusic,
+  handleKgLikeMusic,
+} from './listAction'
+import MultipleModeBar, { type MultipleModeBarType, type SelectMode } from './MultipleModeBar'
+import ListMenu, { type ListMenuType, type Position, type SelectInfo } from './ListMenu'
+import List, { type ListProps, type ListType, type Status, type RowInfoType } from './List'
 
 export interface OnlineListProps {
   onRefresh: ListProps['onRefresh']
@@ -50,6 +50,8 @@ export interface OnlineListProps {
   onListUpdate?: ListProps['onListUpdate']
   isCreator?: boolean
   componentId?: string
+  // 行间分隔线（成组卡片质感）。默认 false，保持其它调用页面观感不变。
+  showDivider?: boolean
 }
 
 export interface OnlineListType {
@@ -76,6 +78,7 @@ export default forwardRef<OnlineListType, OnlineListProps>(
       onListUpdate,
       isCreator = false,
       componentId: componentId_raw,
+      showDivider = false,
     },
     ref,
   ) => {
@@ -283,6 +286,7 @@ export default forwardRef<OnlineListType, OnlineListProps>(
             onRefresh={onRefresh}
             onLoadMore={onLoadMore}
             onPlayList={onPlayList}
+            showDivider={showDivider}
             progressViewOffset={progressViewOffset}
             ListHeaderComponent={ListHeaderComponent}
             ListFooterComponent={ListFooterComponent}

@@ -10,7 +10,7 @@ import { sortListMusicInfo } from './utils'
 
 const Title = ({ title }: { title: string }) => {
   return (
-    <Text style={styles.title} size={16}>
+    <Text style={styles.title} size={17}>
       {title}
     </Text>
   )

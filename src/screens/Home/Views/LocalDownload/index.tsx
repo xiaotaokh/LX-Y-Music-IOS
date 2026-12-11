@@ -19,6 +19,9 @@ import { sizeFormate } from '@/utils'
 import { designRadius, designSpacing, designTypography } from '@/theme/DesignTokens'
 import { useSafeAreaBottom, useBottomOverlayInset } from '@/store/common/hook'
 import PageTopInset from '@/components/common/PageTopInset'
+import SwipeBackArea from '@/components/common/SwipeBackArea'
+import BackPill from '@/components/common/BackPill'
+import { setNavActiveId } from '@/core/common'
 import Image from '@/components/common/Image'
 import useCoverUrl from '@/utils/hooks/useCoverUrl'
 
@@ -409,11 +412,21 @@ export default memo(() => {
     [isHorizontal, isPlayingId, selectedIds, selecting, toggleSelect, handlePlayLocal],
   )
 
+  // 左缘侧滑返回推荐页
+  const handleBackToDiscovery = useCallback(() => {
+    setNavActiveId('nav_discovery')
+  }, [])
+
   const pageHeader = (
     <>
       {/* 竖屏下共享页头已含状态栏占位，这里再叠加 PageTopInset 会出现大段空白；
           仅横屏（LandscapeDetailLayout 自带页头、共享页头隐藏）需要保留 */}
-      {isHorizontal ? <PageTopInset /> : null}
+      {isHorizontal ? <PageTopInset withSafeAreaTop /> : <PageTopInset />}
+          <View style={styles.titleRow}>
+            <Text style={styles.pageTitle} size={26} color={theme['c-font']}>{t('nav_local_download')}</Text>
+            <View style={styles.flexSpacer} />
+            <BackPill onPress={handleBackToDiscovery} />
+          </View>
           <View style={styles.header}>
             <View style={styles.headerActions}>
               <TouchableOpacity
@@ -464,7 +477,8 @@ export default memo(() => {
   )
 
   return (
-    <LandscapeDetailLayout
+    <View style={{ flex: 1 }}>
+      <LandscapeDetailLayout
       header={isHorizontal ? pageHeader : null}
       body={
         <View style={styles.listArea}>
@@ -523,8 +537,8 @@ export default memo(() => {
                   borderWidth: StyleSheet.hairlineWidth,
                   borderColor: theme['c-border-background'],
                   backgroundColor: theme['c-content-background'],
-                  // 悬浮在迷你播放器胶囊上方：胶囊 + tab 栏最高约到 safeAreaBottom + 150
-                  bottom: 160 + safeAreaBottom,
+                  // 悬浮在迷你播放器胶囊上方：统一使用底部叠加层避让值（180 + 安全区）
+                  bottom: bottomInset,
                 },
               ]}
             >
@@ -558,17 +572,32 @@ export default memo(() => {
         </View>
       }
       />
+      <SwipeBackArea onBack={handleBackToDiscovery} />
+    </View>
   )
 })
 
 const styles = createStyle({
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: designSpacing.lg,
+    marginTop: designSpacing.sm,
+    marginBottom: designSpacing.xs,
+  },
+  pageTitle: {
+    fontWeight: '700',
+  },
+  flexSpacer: {
+    flex: 1,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingTop: designSpacing.sm,
     paddingBottom: designSpacing.xs,
-    paddingLeft: designSpacing.md,
-    paddingRight: designSpacing.md,
+    paddingLeft: designSpacing.lg,
+    paddingRight: designSpacing.lg,
   },
   headerActions: {
     marginLeft: 'auto',

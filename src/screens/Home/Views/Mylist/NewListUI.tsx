@@ -1,8 +1,10 @@
 import { memo, useCallback, useMemo, useState, useEffect, useRef } from 'react'
-import { View, TouchableOpacity, FlatList, ActivityIndicator, RefreshControl, Animated, PanResponder, BackHandler, StyleSheet } from 'react-native'
+import { View, TouchableOpacity, FlatList, ActivityIndicator, RefreshControl, Animated, PanResponder, BackHandler, StyleSheet, Pressable } from 'react-native'
+import { Navigation } from 'react-native-navigation'
 import { useMyList, useActiveListId, useListFetching } from '@/store/list/hook'
 import { useSettingValue } from '@/store/setting/hook'
 import { setActiveList, updateUserListPosition } from '@/core/list'
+import { setNavActiveId } from '@/core/common'
 import { fetchCoverUrl } from '@/core/music/coverUrl'
 import { getListMusics } from '@/utils/data'
 import { useTheme } from '@/store/theme/hook'
@@ -10,30 +12,33 @@ import { useI18n } from '@/lang'
 import Text from '@/components/common/Text'
 import Image from '@/components/common/Image'
 import { Icon } from '@/components/common/Icon'
+import Svg, { Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg'
+import { HeartPath } from '@/components/common/SvgIcon'
 import { createStyle } from '@/utils/tools'
 import commonState from '@/store/common/state'
-import MusicList from './MusicList'
 import { useHorizontalMode } from '@/utils/hooks'
-import ListMenu, { type ListMenuType, type Position } from './MyList/ListMenu'
-import ListNameEdit, { type ListNameEditType } from './MyList/ListNameEdit'
-import ListMusicSort, { type ListMusicSortType } from './MyList/ListMusicSort'
-import DuplicateMusic, { type DuplicateMusicType } from './MyList/DuplicateMusic'
-import ListImportExport, { type ListImportExportType } from './MyList/ListImportExport'
-import { handleRemove, handleSync } from './MyList/listAction'
 import { LIST_IDS, COMPONENT_IDS } from '@/config/constant'
 import { scaleSizeH } from '@/utils/pixelRatio'
 import { designRadius, designSpacing } from '@/theme/DesignTokens'
 import { useBottomOverlayInset } from '@/store/common/hook'
 import PageTopInset from '@/components/common/PageTopInset'
 import Loading from '@/components/common/Loading'
-import { Navigation } from 'react-native-navigation'
-import OpenList from '../SongList/HeaderBar/OpenList'
 import { navigations } from '@/navigation'
 import FeatureGrid from '@/components/home/FeatureGrid'
 import SwipeBackArea from '@/components/common/SwipeBackArea'
+import OpenList from '../SongList/HeaderBar/OpenList'
+import { handleRemove, handleSync } from './MyList/listAction'
+import ListImportExport, { type ListImportExportType } from './MyList/ListImportExport'
+import DuplicateMusic, { type DuplicateMusicType } from './MyList/DuplicateMusic'
+import ListMusicSort, { type ListMusicSortType } from './MyList/ListMusicSort'
+import ListNameEdit, { type ListNameEditType } from './MyList/ListNameEdit'
+import ListMenu, { type ListMenuType, type Position } from './MyList/ListMenu'
+import MusicList from './MusicList'
 
-const CARD_HEIGHT = scaleSizeH(64)
+const CARD_HEIGHT = scaleSizeH(68)
 const LONG_PRESS_MS = 350
+// 歌单列表整组容器的圆角：仅首行上圆角 / 末行下圆角，其余行直角，多行拼成一张白卡
+const GROUP_RADIUS = 20
 
 interface ListItemInfo {
   id: string
@@ -47,6 +52,16 @@ interface ListItemInfo {
 // props 变了，多做一轮 props 比对。（renderItem 已是稳定 useCallback。）
 const keyExtractor = (item: ListItemInfo) => item.id
 
+// 整组白卡的行形状：左右缩进 12，首行上圆角、末行下圆角并在组尾留出与下方功能宫格的间距
+const getRowShapeStyle = (isFirst: boolean, isLast: boolean) => ({
+  marginHorizontal: designSpacing.sm,
+  borderTopLeftRadius: isFirst ? GROUP_RADIUS : 0,
+  borderTopRightRadius: isFirst ? GROUP_RADIUS : 0,
+  borderBottomLeftRadius: isLast ? GROUP_RADIUS : 0,
+  borderBottomRightRadius: isLast ? GROUP_RADIUS : 0,
+  ...(isLast ? { marginBottom: designSpacing.md } : null),
+})
+
 interface DragAnim {
   translateY: Animated.Value
   scale: Animated.Value
@@ -59,14 +74,35 @@ const createAnim = (): DragAnim => ({
   opacity: new Animated.Value(1),
 })
 
+// 我的收藏封面：彩色渐变心形，替换首曲封面（固定图标，不随歌曲变化）
+const LoveArtwork = memo(() => (
+  <Svg width={46} height={46} viewBox="0 0 1024 1024" style={styles.artwork}>
+    <Defs>
+      <LinearGradient id="loveArtworkBg" x1="0" y1="0" x2="1" y2="1">
+        <Stop offset="0" stopColor="#FF3B6B" />
+        <Stop offset="0.55" stopColor="#FF7A45" />
+        <Stop offset="1" stopColor="#FFC24B" />
+      </LinearGradient>
+    </Defs>
+    <Rect width="1024" height="1024" rx="246" fill="url(#loveArtworkBg)" />
+    <G transform="translate(208 179) scale(0.62)">
+      <Path d={HeartPath} fill="#FFFFFF" />
+    </G>
+  </Svg>
+))
+
 interface MenuPosition { x: number, y: number, w: number, h: number }
 
 const FixedPlaylistCard = memo(({
   item,
+  isFirst,
+  isLast,
   onPress,
   onShowMenu,
 }: {
   item: ListItemInfo
+  isFirst: boolean
+  isLast: boolean
   onPress: () => void
   onShowMenu: (item: ListItemInfo, position: MenuPosition) => void
 }) => {
@@ -92,22 +128,36 @@ const FixedPlaylistCard = memo(({
     <Animated.View
       style={[
         styles.cardContainer,
+        getRowShapeStyle(isFirst, isLast),
+        // 与上一行之间的全宽分隔线（整组白卡内部行间细线）
+        isFirst ? null : { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme['c-border-background'] },
         {
           height: CARD_HEIGHT,
           backgroundColor: activeId == item.id
             ? theme['c-primary-background-hover']
-            // 与其它列表行统一用「底边」令牌（跟随主题色 + 主题页「底边不透明度」）；
-            // 原来这一处（以及下面的可拖拽卡片）用 -alpha-300，不跟滑杆变化。
-            : theme['c-primary-light-900-alpha-200'],
+            // 歌单列表卡片用 c-content-background，口径与设置页「基本设置 / 主题设置」
+            // 的卡片（Setting/settings/Basic/components/SettingsCard）完全一致：
+            // 都由「设置 - 主题设置 - 底色透明度」(theme.cardOpacity) 控制，
+            // alpha 已在 src/theme/themes/index.ts 里算好，这里直接用。
+            //
+            // 外层（标题「我的」那片区域）**不铺底色**，保持透明。
+            // 透明度只能由这一层承担：若外层也铺同色，两层半透明会按
+            // 1-(1-a)(1-b) 叠加，滑杆 100 时从 0.35 变成 0.58，
+            // 看起来就像滑杆失效了。
+            : theme['c-content-background'],
         },
       ]}
     >
       <TouchableOpacity onPress={onPress} style={styles.cardContent}>
-        <Image url={item.cover} style={styles.artwork} />
+        {item.id === LIST_IDS.LOVE ? (
+          <LoveArtwork />
+        ) : (
+          <Image url={item.cover} style={styles.artwork} />
+        )}
         <View style={styles.info}>
-          <Text size={16} numberOfLines={2} style={styles.listName} color={theme['c-font']}>{item.name}</Text>
+          <Text size={15} numberOfLines={1} style={styles.listName} color={theme['c-font']}>{item.name}</Text>
           {item.total > 0 ? (
-            <Text size={12} color={theme['c-font-label']}>{item.total} 首</Text>
+            <Text size={11} style={styles.listCount} color={theme['c-650']}>{item.total} 首</Text>
           ) : null}
         </View>
         {fetching ? (
@@ -115,7 +165,7 @@ const FixedPlaylistCard = memo(({
         ) : null}
       </TouchableOpacity>
       <TouchableOpacity onPress={handleShowMenu} ref={moreButtonRef} style={styles.moreBtn}>
-        <Icon name="dots-vertical" color={theme['c-350']} size={17} />
+        <Icon name="dots-vertical" color={theme['c-650']} size={17} />
       </TouchableOpacity>
     </Animated.View>
   )
@@ -123,6 +173,8 @@ const FixedPlaylistCard = memo(({
 
 const PlaylistCard = memo(({
   item,
+  isFirst,
+  isLast,
   userListIndex,
   onPress,
   onShowMenu,
@@ -141,6 +193,8 @@ const PlaylistCard = memo(({
   onTouchEnd,
 }: {
   item: ListItemInfo
+  isFirst: boolean
+  isLast: boolean
   userListIndex: number
   onPress: () => void
   onShowMenu: (item: ListItemInfo, index: number, position: MenuPosition) => void
@@ -252,13 +306,17 @@ const PlaylistCard = memo(({
     ? theme['c-primary-background-active']
     : activeId == item.id
       ? theme['c-primary-background-hover']
-      : theme['c-primary-light-900-alpha-200']
+      // 同列表行：与设置页卡片同款，跟随「底色透明度」，理由见上
+      : theme['c-content-background']
 
   return (
     <Animated.View
       onLayout={(e) => { onLayoutHeight(userListIndex, e.nativeEvent.layout.height) }}
       style={[
         styles.cardContainer,
+        getRowShapeStyle(isFirst, isLast),
+        // 与上一行之间的全宽分隔线（整组白卡内部行间细线）
+        isFirst ? null : { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme['c-border-background'] },
         {
           height: CARD_HEIGHT,
           backgroundColor,
@@ -278,11 +336,12 @@ const PlaylistCard = memo(({
           style={styles.artwork}
         />
         <View style={styles.info}>
-          <Text size={16} numberOfLines={2} style={styles.listName} color={theme['c-font']}>
+          <Text size={15} numberOfLines={1} style={styles.listName} color={theme['c-font']}>
             {item.name}
           </Text>
           {item.total > 0 ? (
-            <Text size={12} color={theme['c-font-label']}>
+            // 曲目数 11pt：c-font-label(=c-450) 在白底仅 3.11:1，改 c-650 后 5.02:1
+            <Text size={11} style={styles.listCount} color={theme['c-650']}>
               {item.total} 首
             </Text>
           ) : null}
@@ -293,11 +352,11 @@ const PlaylistCard = memo(({
       </TouchableOpacity>
       {!item.isFixed && (
         <View style={styles.dragHandle} {...panResponder.panHandlers}>
-          <Icon name="menu" color={theme['c-font-label']} size={14} />
+          <Icon name="menu" color={theme['c-650']} size={14} />
         </View>
       )}
       <TouchableOpacity onPress={handleShowMenu} ref={moreButtonRef} style={styles.moreBtn}>
-        <Icon name="dots-vertical" color={theme['c-350']} size={17} />
+        <Icon name="dots-vertical" color={theme['c-650']} size={17} />
       </TouchableOpacity>
     </Animated.View>
   )
@@ -312,6 +371,7 @@ export default memo(() => {
   const activeListId = useActiveListId()
   const isHorizontal = useHorizontalMode()
   const listVisibility = useSettingValue('list.myListVisibility')
+  const navStatus = useSettingValue('common.navStatus')
 
   const [listInfoMap, setListInfoMap] = useState<Map<string, { cover: string, total: number }>>(new Map())
   const [isLoading, setIsLoading] = useState(true)
@@ -677,14 +737,19 @@ export default memo(() => {
   }, [allList])
 
   // 稳定 renderItem：依赖项全是本文件内已 useCallback 的处理器，唯一会变的
-  // 是 draggingIndex（拖拽期间必须变化，用于切换 isDragging / isDragSource）。
-  const renderItem = useCallback(({ item }: { item: ListItemInfo }) => {
+  // 是 draggingIndex（拖拽期间必须变化，用于切换 isDragging / isDragSource）
+  // 和列表长度（首/末行决定整组白卡的圆角位置）。
+  const renderItem = useCallback(({ item, index }: { item: ListItemInfo, index: number }) => {
     const userListIndex = userLists.findIndex(l => l.id === item.id)
+    const isFirst = index === 0
+    const isLast = index === listItems.length - 1
 
     if (item.isFixed) {
       return (
         <FixedPlaylistCard
           item={item}
+          isFirst={isFirst}
+          isLast={isLast}
           onPress={() => { handleItemPress(item) }}
           onShowMenu={(itemInfo, position) => { showMenu(itemInfo, -1, position) }}
         />
@@ -697,6 +762,8 @@ export default memo(() => {
     return (
       <PlaylistCard
         item={item}
+        isFirst={isFirst}
+        isLast={isLast}
         userListIndex={userListIndex}
         onPress={() => { handleItemPress(item) }}
         onShowMenu={showMenu}
@@ -717,6 +784,7 @@ export default memo(() => {
     )
   }, [
     userLists,
+    listItems.length,
     draggingIndex,
     handleItemPress,
     showMenu,
@@ -733,19 +801,38 @@ export default memo(() => {
     <>
       <PageTopInset />
       <View style={styles.pageHeader}>
-        <Text style={styles.pageTitle} size={34} color={theme['c-font']}>
+        <Text style={styles.pageTitle} size={24} color={theme['c-font']}>
           {t('discovery_tab_playlists')}
         </Text>
         <OpenList onOpenDetail={handleOpenImportedDetail} />
       </View>
+      {/* 本地与下载：从底部更多功能提升到页面顶部，入口更直接 */}
+      {(navStatus['nav_local_download'] ?? true) && (listVisibility['nav_local_download'] ?? true) ? (
+        <Pressable
+          style={[styles.topEntry, { borderColor: theme['c-border-background'] }]}
+          onPress={() => { setNavActiveId('nav_local_download') }}
+        >
+          <View style={styles.topEntryIconBox}>
+            <Icon name="download-2" size={19} color={theme['c-primary']} />
+          </View>
+          <Text style={styles.topEntryLabel} size={15} color={theme['c-font']} numberOfLines={1}>
+            {t('nav_local_download')}
+          </Text>
+          <Icon name="chevron-right" size={14} color={theme['c-350']} />
+        </Pressable>
+      ) : null}
     </>
   )
 
   const listPanel = (
+    // 列表区域本身**不铺底色**：底色由每一行卡片承担（c-content-background，
+    // 与设置页「基本设置 / 主题设置」卡片同款）。
+    // 若这里再铺一层同色，卡片与区域会叠成两层半透明（0.35 → 0.58），
+    // 滑杆拖到底仍然不透，表现就是「配置项失效」。
     <View style={styles.content}>
       {hasError ? (
         <View style={styles.errorContainer}>
-          <Text size={16} color={theme['c-font']} style={styles.errorText}>加载失败</Text>
+          <Text size={15} color={theme['c-font']} style={styles.errorText}>加载失败</Text>
           <TouchableOpacity onPress={() => { void refreshListInfo() }} style={styles.retryButton}>
             <Text size={14} color={theme['c-primary-font']}>点击尝试重新加载</Text>
           </TouchableOpacity>
@@ -761,8 +848,9 @@ export default memo(() => {
             contentContainerStyle={{ paddingBottom: bottomInset }}
             renderItem={renderItem}
             ListHeaderComponent={listHeader}
-            // 更多功能网格（网易/酷狗/QQ 歌单、关注歌手、收藏专辑、WebDAV、本地与下载）
+            // 更多功能列表（网易/酷狗/QQ 歌单、关注歌手、收藏专辑、WebDAV）
             // 已从推荐页迁移至此：作为列表底部内容随页滚动，各平台入口按 Cookie 登录态显隐。
+            // 「本地与下载」已提升到页面顶部，不在此列。
             ListFooterComponent={<FeatureGrid />}
             keyExtractor={keyExtractor}
             style={styles.listContainer}
@@ -775,6 +863,7 @@ export default memo(() => {
                 refreshing={isLoading}
                 onRefresh={() => { void refreshListInfo(false) }}
                 colors={[theme['c-primary-font']]}
+                tintColor={theme['c-primary-font']}
                 enabled={!isTouchingDragHandle}
               />
             }
@@ -821,7 +910,7 @@ export default memo(() => {
               <MusicList />
             ) : (
               <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-                <Text size={13} color={theme['c-500']}>点击左侧列表查看歌曲</Text>
+                <Text size={13} color={theme['c-650']}>点击左侧列表查看歌曲</Text>
               </View>
             )}
           </View>
@@ -844,6 +933,10 @@ export default memo(() => {
   const isDetailOverlayVisible = !isHorizontal && showMusicList
 
   return (
+    // ⚠️ 根节点**不铺** c-content-background：底色由下方「歌单列表区域」(listPanel)
+    // 单独承担。两层同色半透明会按 1-(1-a)(1-b) 叠成更实的颜色（0.35 → 0.58），
+    // 表现为滑杆拖到底仍然不透、像失效了一样。
+    // 透明度只允许由一层负责，这里把责任交给 listPanel。
     <View style={styles.overlayContainer}>
       {isDetailOverlayVisible ? null : listPanel}
       {isDetailOverlayVisible ? (
@@ -872,19 +965,41 @@ const styles = createStyle({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: designSpacing.lg,
-    marginBottom: designSpacing.xs,
+    // 标题下边距与推荐页一致：推荐页 = 标题行 marginBottom 12 + 下一区块 marginTop 16，
+    // 合并成标题自身的 24（缩小页面后同步收紧）
+    marginBottom: designSpacing.lg,
   },
   pageTitle: {
-    fontWeight: '800',
-    lineHeight: 36,
+    fontWeight: '700',
+  },
+  // 顶部快捷入口（本地与下载）：透明行，仅图标 + 文字 + 箭头，左右缩进对齐歌单卡片
+  topEntry: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: scaleSizeH(58),
+    marginHorizontal: designSpacing.sm,
+    paddingHorizontal: designSpacing.md,
+    marginBottom: designSpacing.sm,
+    borderRadius: designRadius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  topEntryIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: designRadius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  topEntryLabel: {
+    flex: 1,
+    marginLeft: designSpacing.md,
+    fontWeight: '700',
   },
   cardContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: designSpacing.md,
-    marginHorizontal: designSpacing.md,
-    marginBottom: designSpacing.sm,
-    borderRadius: designRadius.md,
+    // 左右缩进与首/末行圆角由 getRowShapeStyle 按行位置补上（整组白卡拼接）
+    paddingHorizontal: designSpacing.sm,
     overflow: 'hidden',
   },
   cardContent: {
@@ -893,16 +1008,19 @@ const styles = createStyle({
     alignItems: 'center',
   },
   artwork: {
-    width: 40,
-    height: 40,
+    width: 46,
+    height: 46,
     borderRadius: designRadius.sm,
   },
   info: {
     flex: 1,
-    marginLeft: designSpacing.md,
+    marginLeft: designSpacing.sm,
   },
   listName: {
     fontWeight: '700',
+  },
+  listCount: {
+    marginTop: 2,
   },
   loading: {
     marginLeft: 10,

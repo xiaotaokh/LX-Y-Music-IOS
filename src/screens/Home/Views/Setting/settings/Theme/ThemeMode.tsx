@@ -1,14 +1,14 @@
 import { memo } from 'react'
-import { View } from 'react-native'
 
-import CheckBoxItem from '../../components/CheckBoxItem'
-import { createStyle } from '@/utils/tools'
 import { useI18n } from '@/lang'
 import { updateSetting } from '@/core/common'
 import { useSettingValue } from '@/store/setting/hook'
 import { getTheme } from '@/theme/themes'
 import { applyTheme } from '@/core/theme'
 import themeState from '@/store/theme/state'
+import CheckRow from '../Basic/components/CheckRow'
+
+const MODES = ['auto', 'light', 'dark'] as const
 
 // 深色模式三态选择：跟随系统 / 浅色 / 深色。
 // 用户反馈「深色模式没有可由系统控制」，把原来拆分的「跟随系统」+「深色模式」
@@ -33,29 +33,28 @@ export default memo(() => {
     })
   }
 
-  return (
-    <View style={styles.content}>
-      <CheckBoxItem
-        check={isAutoTheme}
-        label={t('setting_basic_theme_mode_auto')}
-        onChange={() => { applyMode('auto') }}
-      />
-      <CheckBoxItem
-        check={!isAutoTheme && !isDarkMode}
-        label={t('setting_basic_theme_mode_light')}
-        onChange={() => { applyMode('light') }}
-      />
-      <CheckBoxItem
-        check={!isAutoTheme && isDarkMode}
-        label={t('setting_basic_theme_mode_dark')}
-        onChange={() => { applyMode('dark') }}
-      />
-    </View>
-  )
-})
+  const isChecked = {
+    auto: isAutoTheme,
+    light: !isAutoTheme && !isDarkMode,
+    dark: !isAutoTheme && isDarkMode,
+  }
+  const labels = {
+    auto: t('setting_basic_theme_mode_auto'),
+    light: t('setting_basic_theme_mode_light'),
+    dark: t('setting_basic_theme_mode_dark'),
+  }
 
-const styles = createStyle({
-  content: {
-    marginTop: 5,
-  },
+  return (
+    <>
+      {MODES.map((mode, index) => (
+        <CheckRow
+          key={mode}
+          label={labels[mode]}
+          checked={isChecked[mode]}
+          onPress={() => { applyMode(mode) }}
+          isLast={index === MODES.length - 1}
+        />
+      ))}
+    </>
+  )
 })

@@ -1,16 +1,18 @@
+import { BUILTIN_USER_API_IDS } from '@/config/builtinUserApis'
+
 const defaultSetting: LX.AppSetting = {
   version: '2.0',
   'version.autoCheckUpdate': true,
   'common.isAutoTheme': false,
   'common.isDarkMode': false,
   'common.langId': null,
-  'common.apiSource': '',
+  // 首次安装默认选中第一个内置音源；已有安装保留用户自己的选择
+  'common.apiSource': BUILTIN_USER_API_IDS[0],
   'common.sourceNameType': 'alias',
   'common.shareType': 'system',
   // 默认 false：首次安装启动时弹出协议弹窗（PactModal），同意后写入 true 不再弹出
   'common.isAgreePact': false,
   'common.autoHidePlayBar': true,
-  'common.drawerLayoutPosition': 'left',
   // 「启用竖屏首页横向滚动」设置已移除：首页固定，仅通过底部 tab / 侧边栏切换页面。
   // 该键不再被读取；旧安装里残留的 true 值为死数据，无任何代码引用。
   'common.allowProgressBarSeek': true,
@@ -190,19 +192,24 @@ const defaultSetting: LX.AppSetting = {
   'theme.lightId': 'green',
   'theme.darkId': 'black',
   'theme.dynamicBg': true,
-  'theme.blur': 18,
+  'theme.blur': 0,
   'theme.fontShadow': false,
-  'theme.glassOpacity': 40,
-  // 「底边不透明度」（0~100）：全软件半透明底（排行榜按钮 / 设置页开关行、操作按钮 /
-  // 首页卡片等）统一取自主题色令牌 c-primary-light-900-alpha-200，这里给出它的基础浓度。
-  // 80 = 与历史外观一致（主题自带 alpha 0.80）。
-  'theme.cardOpacity': 80,
+  // 「玻璃透明度」（0~100）：存储的是浓度，与界面方向相反：界面值 = 100 - 本值。
+  // 默认 60 → 界面显示 40。
+  'theme.glassOpacity': 60,
+  // 「底色透明度」（0~100）：控制全软件所有**内容底**（设置页整张列表卡、
+  // SettingsCard、搜索/歌单/发现/每日推荐、弹层、Modal 等）的透明程度，
+  // 让用户设置的背景图能透出来。统一作用于 c-content-background。
+  // 语义即字面意思：**值越大越透明**（不做取反，界面显示值 = 存储值）。
+  // 0 = 内容底完全不透明（出厂外观，与历史版本一致）。
+  // 用户把值调大 → 内容底变透明、背景图透出（100 时内部保留 0.35 下限保证可读）。
+  'theme.cardOpacity': 0,
   // 「Tab 栏距离」（0~100）：首页展开态迷你播放器与底部 Tab 栏之间的间距，
   // 100 = 当前间距（手机 12pt / iPad 横屏 8pt），0 = 贴在 Tab 栏上。
   // 与字体大小无关（间距是固定 token），滑杆只在 0~当前值之间缩放。
   'theme.tabBarDistance': 100,
   // 液态玻璃（vendored LiquidGlassKit Metal 折射）开关，仅 iOS 14~26.1 生效；
-  // 关闭走系统磨砂。「玻璃不透明度」设置只对磨砂形态有意义（见 ThemeScreen）。
+  // 关闭走系统磨砂。「玻璃透明度」设置只对磨砂形态有意义（见 ThemeScreen）。
   // 26.2+ 强制磨砂（开关已隐藏、消费点门控，2026-09-30 定案）
   'theme.liquidGlass': true,
   'theme.isLandscapeStretch': false,
@@ -210,8 +217,13 @@ const defaultSetting: LX.AppSetting = {
   // iPad 与大屏仍在 List.tsx 里按可用宽度自适应多列。
   'theme.songlistColumns': 2,
   'theme.customBgPicPath': '',
-  'theme.picOpacity': 76,
-  'theme.subContainerOpacity': 50,
+  // 「背景图片透明度」（0~100）：盖在背景图之上那层白色蒙层的透明度。
+  // 语义即字面意思：值越大越透明（蒙层越淡、背景图越清晰），不做取反。
+  // PageContent 里用 (100 - 本值) 作为蒙层 opacity：
+  //   0   = 蒙层完全不透明，背景图被完全盖住、看不见
+  //   100 = 蒙层完全透明，背景图原样清晰显示
+  // 默认 85 → 蒙层仅 15% 不透明，背景图基本完整可见。
+  'theme.picOpacity': 85,
 }
 
 if (new Date().getMonth() < 2) {
